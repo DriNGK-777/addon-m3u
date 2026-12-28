@@ -3,18 +3,18 @@ const { parseChannels, dedupeChannels } = require("./parse-m3u");
 const { FILMS, TV } = require("./content");
 
 const PORT = process.env.PORT || 7000;
-const LOGO = "https://i.imgur.com/bKRaWKQ.jpeg";
+const LOGO = process.env.LOGO_URL || "https://raw.githubusercontent.com/DriNGK-777/vyracine/main/assets/logo-vyracine.png";
 const DEFAULT_LIST = "https://iptv-org.github.io/iptv/countries/br.m3u";
 
 // ---------------------------------------------------------------------------
 // BOTAO DE DOACAO (LivePix) - aparece no TOPO de tudo
 // ---------------------------------------------------------------------------
-const DONATE_URL = "https://livepix.gg/drinkzin";
-const DONATE_ID = "zintv:doacao";
-const DONATE_NAME = "🤝 ZINTV BR - APOIE O CANAL";
+const DONATE_URL = process.env.DONATE_URL || "https://livepix.gg/drinkzin";
+const DONATE_ID = "vyracine:doacao";
+const DONATE_NAME = "?? VYRACINE - APOIE O PROJETO";
 const DONATE_DESC =
-  "🤝 ESTE ADDON É MANTIDO POR DOAÇÕES DOS USUÁRIOS. ACESSE: LIVEPIX.GG/DRINKZIN E FAÇA SUA CONTRIBUIÇÃO PARA CONTINUARMOS DE PÉ! ✨🙏";
-const DONATE_GENRE = "💸 Apoie o ZinTV BR";
+  "O VyraCine ? mantido por apoio da comunidade. Apoie em livepix.gg/drinkzin. Discord: https://discord.gg/kRs8v4p7hy";
+const DONATE_GENRE = "?? Apoie o VyraCine";
 
 const DONATE_LINKS = [
   { name: "💸 Apoiar via LivePix", category: "Donation", url: DONATE_URL }
@@ -25,7 +25,7 @@ const donateStream = {
   externalUrl: DONATE_URL,
   name: "💸 LivePix",
   title: DONATE_NAME,
-  description: "Apoie o ZinTV BR com uma doação via LivePix 💚"
+  description: "Apoie o VyraCine com uma doa??o via LivePix"
 };
 
 function donateMeta(type) {
@@ -60,14 +60,14 @@ if (!M3U_URLS.length) M3U_URLS.push(DEFAULT_LIST);
 // ---------------------------------------------------------------------------
 // MANIFEST
 // ---------------------------------------------------------------------------
-const CATALOG_CHANNELS = "zintv_canais"; // id atual
-const CATALOG_CHANNELS_OLD = "zintv_catalog"; // id antigo (cache de clientes)
-const CATALOG_DONATE = "zintv_apoie"; // catalogo so com o botao de doacao
-const CATALOG_MOVIES = "zintv_filmes";
-const CATALOG_SERIES = "zintv_series";
-const CATALOG_RADIOS = "zintv_radios"; // radios brasileiras ao vivo
-const CATALOG_CINEMA = "zintv_cinema"; // filmes de dominio publico (Archive.org)
-const CATALOG_MUNDO = "zintv_tv_mundo"; // emissoras publicas internacionais (HLS)
+const CATALOG_CHANNELS = "vyracine_canais"; // canais ao vivo
+const CATALOG_CHANNELS_OLD = "vyracine_catalog"; // compat
+const CATALOG_DONATE = "vyracine_apoie"; // cat?logo apoio
+const CATALOG_MOVIES = "vyracine_filmes";
+const CATALOG_SERIES = "vyracine_series";
+const CATALOG_RADIOS = "vyracine_radios"; // r?dios brasileiras ao vivo
+const CATALOG_CINEMA = "vyracine_cinema"; // filmes de dom?nio p?blico (Archive.org)
+const CATALOG_MUNDO = "vyracine_tv_mundo"; // emissoras p?blicas internacionais (HLS)
 
 // ---------------------------------------------------------------------------
 // STREAMINGS (JustWatch) - cada servico vira 2 fileiras (filmes e series)
@@ -95,13 +95,13 @@ const streamingCatalogs = [];
 for (const p of STREAMING) {
   streamingCatalogs.push({
     type: "movie",
-    id: `zintv_st_${p.id}_movie`,
+    id: `vyracine_st_${p.id}_movie`,
     name: `${p.emoji} ${p.name} · Filmes`,
     extra: [{ name: "skip", isRequired: false }]
   });
   streamingCatalogs.push({
     type: "series",
-    id: `zintv_st_${p.id}_series`,
+    id: `vyracine_st_${p.id}_series`,
     name: `${p.emoji} ${p.name} · Séries`,
     extra: [{ name: "skip", isRequired: false }]
   });
@@ -121,27 +121,26 @@ const extraCinema = [
 ];
 
 const manifest = {
-  id: "com.drinkzin.zintvbr",
-  version: "1.8.1",
-  name: "ZinTV BR",
-  // Assinatura do addon (Stremio Addons) - verifica a autoria na listagem publica
-  stremioAddonsConfig: {
-    issuer: "https://stremio-addons.net",
-    signature:
-      "eyJhbGciOiJkaXIiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0..XP7MhsAFur--M2bwLpG96Q.N_F87ARnSJduCEuAYjm81FoROfMbeIzLmeaJzWOp-1ps-BzI9SDMPkfO-h0i9WRIc9_tHzIiSwgHfSbGSU-GCqPMP9PnykgreFrn_yZUTjf6wucNTkbigGcwsdG-PQkh.WjmAW5nSbTdQgYbKTjoAHw"
-  },
+  id: "com.vyracine.addon",
+  version: "2.0.0",
+  name: "VyraCine",
   description:
-    "Canais de TV aberta, rádios, cinema grátis e TV do mundo, além dos catálogos dos streamings do Brasil. Feito por drinkzin.",
+    "VyraCine - TV aberta, r?dios, cinema gr?tis e TV do mundo para Stremio. Discord: https://discord.gg/kRs8v4p7hy",
   logo: LOGO,
+  background: LOGO,
+  behaviorHints: {
+    configurable: false,
+    configurationRequired: false
+  },
   resources: ["catalog", "meta", "stream"],
   types: ["tv", "movie", "series"],
-  idPrefixes: ["zintv:"],
+  idPrefixes: ["vyracine:"],
   catalogs: [
-    { type: "tv", id: CATALOG_DONATE, name: "🤝 Apoie o ZinTV BR" },
-    { type: "tv", id: CATALOG_CHANNELS, name: "ZinTV BR", extra },
-    { type: "tv", id: CATALOG_RADIOS, name: "📻 Rádios ao Vivo", extra },
-    { type: "movie", id: CATALOG_CINEMA, name: "📼 Cinema Grátis", extra: extraCinema },
-    { type: "tv", id: CATALOG_MUNDO, name: "🌍 TV do Mundo", extra },
+    { type: "tv", id: CATALOG_DONATE, name: "?? Apoie o VyraCine" },
+    { type: "tv", id: CATALOG_CHANNELS, name: "VyraCine TV", extra },
+    { type: "tv", id: CATALOG_RADIOS, name: "?? R?dios ao Vivo", extra },
+    { type: "movie", id: CATALOG_CINEMA, name: "?? Cinema Gr?tis", extra: extraCinema },
+    { type: "tv", id: CATALOG_MUNDO, name: "?? TV do Mundo", extra },
     ...streamingCatalogs
   ]
 };
@@ -162,10 +161,10 @@ const posterPending = new Set(); // ids com capa sendo testada
 const b64 = (s) => Buffer.from(s).toString("base64url");
 const unb64 = (s) => Buffer.from(s, "base64url").toString("utf8");
 
-const itemId = (name, url) => "zintv:" + b64(name + "|" + url);
+const itemId = (name, url) => "vyracine:" + b64(name + "|" + url);
 
 function fromId(id) {
-  const raw = id.startsWith("zintv:") ? id.slice(6) : id;
+  const raw = id.startsWith("vyracine:") ? id.slice("vyracine:".length) : id.startsWith("zintv:") ? id.slice("zintv:".length) : id;
   try {
     const decoded = unb64(raw);
     const i = decoded.indexOf("|");
@@ -225,7 +224,7 @@ async function loadList() {
         let s = se.get(ep.base);
         if (!s) {
           s = {
-            id: "zintv:serie:" + b64(ep.base),
+            id: "vyracine:serie:" + b64(ep.base),
             name: ep.base,
             poster: e.logo || LOGO,
             group: e.group,
@@ -287,12 +286,14 @@ const norm = (s) =>
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
 
-const radioId = (r) => "zintv:radio:" + b64(r.name + "|" + r.url);
+const radioId = (r) => "vyracine:radio:" + b64(r.name + "|" + r.url);
 
 function radioRef(id) {
-  if (!id || !id.startsWith("zintv:radio:")) return null;
+  if (!id) return null;
+  const prefix = id.startsWith("vyracine:radio:") ? "vyracine:radio:" : id.startsWith("zintv:radio:") ? "zintv:radio:" : null;
+  if (!prefix) return null;
   try {
-    const d = unb64(id.slice("zintv:radio:".length));
+    const d = unb64(id.slice(prefix.length));
     const i = d.indexOf("|");
     if (i === -1) return null;
     return { name: d.slice(0, i), url: d.slice(i + 1) };
@@ -379,7 +380,7 @@ function loadRadios() {
             "/json/stations/search?countrycode=BR&hidebroken=true&limit=5000&order=clickcount&reverse=true",
           {
             headers: {
-              "User-Agent": "ZinTVBR/1.6 (+https://streambr.onrender.com)"
+              "User-Agent": "VyraCine/2.0 (+https://github.com/DriNGK-777/vyracine)"
             },
             signal: AbortSignal.timeout(25000)
           }
@@ -466,8 +467,8 @@ function posterIdOf(url) {
 }
 
 function streamingRef(id) {
-  if (!id || !id.startsWith("zintv_st_")) return null;
-  const m = String(id).match(/^zintv_st_([a-z0-9]+)_(movie|series)$/);
+  if (!id) return null;
+  const m = String(id).match(/^(?:vyracine|zintv)_st_([a-z0-9]+)_(movie|series)$/);
   if (!m) return null;
   const p = STREAMING.find((x) => x.id === m[1]);
   if (!p) return null;
@@ -569,9 +570,9 @@ async function jwFetch(pkg, jwType, skip) {
 const ARCHIVE_DL = "https://archive.org/download/";
 const ARCHIVE_IMG = "https://archive.org/services/img/";
 
-const filmId = (f) => "zintv:cine:" + f.id;
+const filmId = (f) => "vyracine:cine:" + f.id;
 const filmUrl = (f) => ARCHIVE_DL + f.id + "/" + encodeURIComponent(f.file);
-const worldId = (t) => "zintv:mundo:" + Buffer.from(t.url).toString("base64url");
+const worldId = (t) => "vyracine:mundo:" + Buffer.from(t.url).toString("base64url");
 const worldLogo = (t) => "https://www.google.com/s2/favicons?domain=" + t.site + "&sz=256";
 
 function metaOfFilm(f) {
@@ -644,7 +645,7 @@ function metaOfSeries(s) {
 
 builder.defineCatalogHandler(async ({ type, id, extra: ex }) => {
   // Catalogo dedicado: so o botao de doacao
-  if (id === CATALOG_DONATE) return { metas: [donateMeta(type)] };
+  if (id === CATALOG_DONATE || id === "zintv_apoie") return { metas: [donateMeta(type)] };
 
   // Fileiras dos streamings (JustWatch)
   const stRef = streamingRef(id);
@@ -661,7 +662,7 @@ builder.defineCatalogHandler(async ({ type, id, extra: ex }) => {
   }
 
   // Cinema de dominio publico (Archive.org)
-  if (type === "movie" && id === CATALOG_CINEMA) {
+  if (type === "movie" && (id === CATALOG_CINEMA || id === "zintv_cinema")) {
     const busca = String((ex && ex.search) || "").trim();
     const gen = String((ex && ex.genre) || "").trim();
     const skipC = parseInt((ex && ex.skip) || "0", 10) || 0;
@@ -678,7 +679,7 @@ builder.defineCatalogHandler(async ({ type, id, extra: ex }) => {
   }
 
   // TV do Mundo (emissoras publicas internacionais)
-  if (type === "tv" && id === CATALOG_MUNDO) {
+  if (type === "tv" && (id === CATALOG_MUNDO || id === "zintv_tv_mundo")) {
     const busca = String((ex && ex.search) || "").trim();
     const skipW = parseInt((ex && ex.skip) || "0", 10) || 0;
     let lista = TV;
@@ -692,7 +693,7 @@ builder.defineCatalogHandler(async ({ type, id, extra: ex }) => {
     return { metas };
   }
 
-  const isRadio = type === "tv" && id === CATALOG_RADIOS;
+  const isRadio = type === "tv" && (id === CATALOG_RADIOS || id === "zintv_radios");
   if (isRadio) {
     if (!radios.length) await loadRadios();
   } else if (!channels.length) {
@@ -707,7 +708,7 @@ builder.defineCatalogHandler(async ({ type, id, extra: ex }) => {
   let source;
   let toMeta;
 
-  if (type === "tv" && (id === CATALOG_CHANNELS || id === CATALOG_CHANNELS_OLD)) {
+  if (type === "tv" && (id === CATALOG_CHANNELS || id === CATALOG_CHANNELS_OLD || id === "zintv_canais" || id === "zintv_catalog")) {
     source = channels;
     toMeta = metaOfChannel;
   } else if (isRadio) {
@@ -744,17 +745,17 @@ builder.defineCatalogHandler(async ({ type, id, extra: ex }) => {
 // META
 // ---------------------------------------------------------------------------
 builder.defineMetaHandler(async ({ type, id }) => {
-  if (id === DONATE_ID) return { meta: donateMeta(type) };
+  if (id === DONATE_ID || id === "zintv:doacao") return { meta: donateMeta(type) };
 
   // Cinema de dominio publico
-  if (id.startsWith("zintv:cine:")) {
+  if (id.startsWith("vyracine:cine:") || id.startsWith("zintv:cine:")) {
     const f = FILMS.find((x) => filmId(x) === id);
     if (!f) return { meta: null };
     return { meta: { ...metaOfFilm(f), links: DONATE_LINKS } };
   }
 
   // TV do Mundo
-  if (id.startsWith("zintv:mundo:")) {
+  if (id.startsWith("vyracine:mundo:") || id.startsWith("zintv:mundo:")) {
     const t = TV.find((x) => worldId(x) === id);
     if (!t) return { meta: null };
     return { meta: { ...metaOfWorld(t), links: DONATE_LINKS } };
@@ -840,10 +841,10 @@ builder.defineMetaHandler(async ({ type, id }) => {
 // ---------------------------------------------------------------------------
 builder.defineStreamHandler(async ({ type, id }) => {
   // O proprio botao de doacao
-  if (id === DONATE_ID) return { streams: [donateStream] };
+  if (id === DONATE_ID || id === "zintv:doacao") return { streams: [donateStream] };
 
   // Cinema de dominio publico (video real, sem tela preta)
-  if (id.startsWith("zintv:cine:")) {
+  if (id.startsWith("vyracine:cine:") || id.startsWith("zintv:cine:")) {
     const f = FILMS.find((x) => filmId(x) === id);
     if (!f) return { streams: [{ ...donateStream }] };
     return {
@@ -853,14 +854,14 @@ builder.defineStreamHandler(async ({ type, id }) => {
           name: "📼 Archive.org",
           title: `${f.name} (${f.year})\nDomínio público`,
           url: filmUrl(f),
-          behaviorHints: { notWebReady: false, bingeGroup: "zintv-cinema" }
+          behaviorHints: { notWebReady: false, bingeGroup: "vyracine-cinema" }
         }
       ]
     };
   }
 
   // TV do Mundo (HLS oficial)
-  if (id.startsWith("zintv:mundo:")) {
+  if (id.startsWith("vyracine:mundo:") || id.startsWith("zintv:mundo:")) {
     const t = TV.find((x) => worldId(x) === id);
     if (!t) return { streams: [{ ...donateStream }] };
     return {
@@ -870,7 +871,7 @@ builder.defineStreamHandler(async ({ type, id }) => {
           name: "🌍 Ao vivo",
           title: `${t.name}\n${t.country} • sinal oficial`,
           url: t.url,
-          behaviorHints: { notWebReady: false, bingeGroup: "zintv-mundo" }
+          behaviorHints: { notWebReady: false, bingeGroup: "vyracine-mundo" }
         }
       ]
     };
@@ -918,7 +919,7 @@ builder.defineStreamHandler(async ({ type, id }) => {
 (async () => {
   await loadList();
   serveHTTP(builder.getInterface(), { port: PORT });
-  console.log(`📺 ZinTV BR rodando na porta ${PORT}`);
+  console.log(`VyraCine addon rodando na porta ${PORT}`);
 
   // radios carregam em segundo plano (nao atrasam o boot)
   loadRadios().catch((e) => console.error("Erro ao carregar rádios:", e.message));

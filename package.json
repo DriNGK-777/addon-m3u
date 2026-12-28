@@ -1,7 +1,7 @@
 {
-  "name": "zintv-br",
-  "version": "1.8.1",
-  "description": "ZinTV BR - TV aberta, rádios, cinema grátis e TV do mundo para Stremio. Feito por drinkzin.",
+  "name": "vyracine-addon",
+  "version": "2.0.0",
+  "description": "VyraCine - TV aberta, r?dios, cinema gr?tis e TV do mundo para Stremio.",
   "main": "addon.js",
   "scripts": {
     "start": "node addon.js"

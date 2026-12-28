@@ -1,4 +1,4 @@
-// Conteudo curado do ZinTV BR
+// Conte?do curado do VyraCine
 // ---------------------------------------------------------------------------
 // CINEMA: filmes em dominio publico / licenca livre (Archive.org)
 // TV: emissoras publicas/internacionais com sinal HLS oficial e aberto
