@@ -34,7 +34,7 @@ async function sourceYts({ type, imdbId }) {
       const size = t.size || (t.size_bytes ? `${(t.size_bytes / 1073741824).toFixed(2)} GB` : "");
       return {
         name: `[YTS]\n${quality}`,
-        title: `${movie.title_long || movie.title || id}\n?? ${size}${seeds ? ` ? ?? ${seeds} seeds` : ""}`,
+        title: `${movie.title_long || movie.title || id}\n📦 ${size}${seeds ? ` • 👤 ${seeds} seeds` : ""}`,
         infoHash: String(t.hash).toLowerCase(),
         behaviorHints: { bingeGroup: `vyracine-yts-${quality}` },
         _source: "yts",

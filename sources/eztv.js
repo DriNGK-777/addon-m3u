@@ -35,7 +35,7 @@ async function sourceEztv({ type, imdbId, season, episode }) {
       const q = quality ? quality[0].toUpperCase() : "Torrent";
       return {
         name: `[EZTV]\n${q}`,
-        title: `${t.title || `${id} S${sNum}E${eNum}`}\n?? ${size}${seeds ? ` ? ?? ${seeds} seeds` : ""}`.trim(),
+        title: `${t.title || `${id} S${sNum}E${eNum}`}\n📦 ${size}${seeds ? ` • 👤 ${seeds} seeds` : ""}`.trim(),
         infoHash: String(t.hash).toLowerCase(),
         behaviorHints: { bingeGroup: `vyracine-eztv-s${sNum}e${eNum}` },
         _source: "eztv",

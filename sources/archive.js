@@ -56,7 +56,7 @@ async function sourceArchive({ meta }) {
       const sizeText = size ? `${(size / 1073741824).toFixed(2)} GB` : "HTTP";
       out.push({
         name: `[Archive.org]\nMP4 Direto`,
-        title: `${doc.title || meta.name}${doc.year ? ` (${doc.year})` : ""}\n⚡ Streaming HTTP direto ? ${sizeText}`,
+        title: `${doc.title || meta.name}${doc.year ? ` (${doc.year})` : ""}\n⚡ Streaming HTTP direto • ${sizeText}`,
         url: `${DL}/${doc.identifier}/${encodeURIComponent(file.name)}`,
         behaviorHints: { notWebReady: false, bingeGroup: "vyracine-archive" },
         _source: "archive"

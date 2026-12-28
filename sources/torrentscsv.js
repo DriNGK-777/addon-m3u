@@ -51,7 +51,7 @@ async function sourceTorrentsCsv({ type, meta, season, episode }) {
       const size = fmtBytes(t.size_bytes || t.size);
       return {
         name: `[Torrents-CSV]\n${quality}`,
-        title: `${t.name}\n?? ${size}${seeds ? ` ? ?? ${seeds} seeds` : ""}`.trim(),
+        title: `${t.name}\n📦 ${size}${seeds ? ` • 👤 ${seeds} seeds` : ""}`.trim(),
         infoHash: String(t.infohash).toLowerCase(),
         behaviorHints: { bingeGroup: `vyracine-tcsv-${quality}` },
         _source: "torrentscsv",
