@@ -1,6 +1,8 @@
-﻿const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
+const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
 const { parseChannels, dedupeChannels } = require("./parse-m3u");
 const { FILMS, TV } = require("./content");
+const { getMeta, normImdbId } = require("./utils/metadata");
+const { resolveStreams } = require("./sources");
 
 const PORT = process.env.PORT || 7000;
 const LOGO = process.env.LOGO_URL || "https://raw.githubusercontent.com/DriNGK-777/vyracine/main/assets/logo-vyracine.png";
@@ -11,21 +13,21 @@ const DEFAULT_LIST = "https://iptv-org.github.io/iptv/countries/br.m3u";
 // ---------------------------------------------------------------------------
 const DONATE_URL = process.env.DONATE_URL || "https://livepix.gg/drinkzin";
 const DONATE_ID = "vyracine:doacao";
-const DONATE_NAME = "?? VYRACINE - APOIE O PROJETO";
+const DONATE_NAME = "💚 VYRACINE - APOIE O PROJETO";
 const DONATE_DESC =
-  "O VyraCine ? mantido por apoio da comunidade. Apoie em livepix.gg/drinkzin. Discord: https://discord.gg/kRs8v4p7hy";
-const DONATE_GENRE = "?? Apoie o VyraCine";
+  "O VyraCine é mantido por apoio da comunidade. Apoie em livepix.gg/drinkzin. Discord: https://discord.gg/kRs8v4p7hy";
+const DONATE_GENRE = "💚 Apoie o VyraCine";
 
 const DONATE_LINKS = [
-  { name: "💸 Apoiar via LivePix", category: "Donation", url: DONATE_URL }
+  { name: "💚 Apoiar via LivePix", category: "Donation", url: DONATE_URL }
 ];
 
 // Stream do LivePix - sempre o PRIMEIRO da lista
 const donateStream = {
   externalUrl: DONATE_URL,
-  name: "💸 LivePix",
+  name: "💚 LivePix",
   title: DONATE_NAME,
-  description: "Apoie o VyraCine com uma doa??o via LivePix"
+  description: "Apoie o VyraCine com uma doação via LivePix"
 };
 
 function donateMeta(type) {
@@ -62,12 +64,12 @@ if (!M3U_URLS.length) M3U_URLS.push(DEFAULT_LIST);
 // ---------------------------------------------------------------------------
 const CATALOG_CHANNELS = "vyracine_canais"; // canais ao vivo
 const CATALOG_CHANNELS_OLD = "vyracine_catalog"; // compat
-const CATALOG_DONATE = "vyracine_apoie"; // cat?logo apoio
+const CATALOG_DONATE = "vyracine_apoie"; // cat\u00e1logo apoio
 const CATALOG_MOVIES = "vyracine_filmes";
 const CATALOG_SERIES = "vyracine_series";
-const CATALOG_RADIOS = "vyracine_radios"; // r?dios brasileiras ao vivo
-const CATALOG_CINEMA = "vyracine_cinema"; // filmes de dom?nio p?blico (Archive.org)
-const CATALOG_MUNDO = "vyracine_tv_mundo"; // emissoras p?blicas internacionais (HLS)
+const CATALOG_RADIOS = "vyracine_radios"; // r\u00e1dios brasileiras ao vivo
+const CATALOG_CINEMA = "vyracine_cinema"; // filmes de domínio público (Archive.org)
+const CATALOG_MUNDO = "vyracine_tv_mundo"; // emissoras públicas internacionais (HLS)
 
 // ---------------------------------------------------------------------------
 // STREAMINGS (JustWatch) - cada servico vira 2 fileiras (filmes e series)
@@ -125,22 +127,30 @@ const manifest = {
   version: "2.0.0",
   name: "VyraCine",
   description:
-    "VyraCine - TV aberta, r?dios, cinema gr?tis e TV do mundo para Stremio. Discord: https://discord.gg/kRs8v4p7hy",
+    "VyraCine - TV aberta, rádios, cinema grátis e TV do mundo para Stremio. Discord: https://discord.gg/kRs8v4p7hy",
   logo: LOGO,
   background: LOGO,
   behaviorHints: {
-    configurable: false,
+    configurable: true,
     configurationRequired: false
   },
+  config: [
+    {
+      key: "httpOnly",
+      type: "checkbox",
+      title: "Somente links diretos (HTTP)",
+      default: false
+    }
+  ],
   resources: ["catalog", "meta", "stream"],
   types: ["tv", "movie", "series"],
-  idPrefixes: ["vyracine:"],
+  idPrefixes: ["vyracine:", "tt"],
   catalogs: [
-    { type: "tv", id: CATALOG_DONATE, name: "?? Apoie o VyraCine" },
+    { type: "tv", id: CATALOG_DONATE, name: "💚 Apoie o VyraCine" },
     { type: "tv", id: CATALOG_CHANNELS, name: "VyraCine TV", extra },
-    { type: "tv", id: CATALOG_RADIOS, name: "?? R?dios ao Vivo", extra },
-    { type: "movie", id: CATALOG_CINEMA, name: "?? Cinema Gr?tis", extra: extraCinema },
-    { type: "tv", id: CATALOG_MUNDO, name: "?? TV do Mundo", extra },
+    { type: "tv", id: CATALOG_RADIOS, name: "📻 Rádios ao Vivo", extra },
+    { type: "movie", id: CATALOG_CINEMA, name: "🎬 Cinema Grátis", extra: extraCinema },
+    { type: "tv", id: CATALOG_MUNDO, name: "🌍 TV do Mundo", extra },
     ...streamingCatalogs
   ]
 };
@@ -332,7 +342,7 @@ async function resolvePoster(r) {
   if (r.favicon && (await isImage(r.favicon))) return r.favicon;
   try {
     const dom = new URL(r.homepage).hostname;
-    const g = "https://www.google.com/s2/favicons?domain=" + dom + "&sz=256";
+    const g = "https://www.google.com/s2/faviconsdomain=" + dom + "&sz=256";
     if (await isImage(g)) return g;
   } catch (e) {}
   return initialsPoster(r.name);
@@ -377,7 +387,7 @@ function loadRadios() {
         console.log(`📻 Buscando rádios em ${base}`);
         const res = await fetch(
           base +
-            "/json/stations/search?countrycode=BR&hidebroken=true&limit=5000&order=clickcount&reverse=true",
+            "/json/stations/searchcountrycode=BR&hidebroken=true&limit=5000&order=clickcount&reverse=true",
           {
             headers: {
               "User-Agent": "VyraCine/2.0 (+https://github.com/DriNGK-777/vyracine)"
@@ -573,7 +583,7 @@ const ARCHIVE_IMG = "https://archive.org/services/img/";
 const filmId = (f) => "vyracine:cine:" + f.id;
 const filmUrl = (f) => ARCHIVE_DL + f.id + "/" + encodeURIComponent(f.file);
 const worldId = (t) => "vyracine:mundo:" + Buffer.from(t.url).toString("base64url");
-const worldLogo = (t) => "https://www.google.com/s2/favicons?domain=" + t.site + "&sz=256";
+const worldLogo = (t) => "https://www.google.com/s2/faviconsdomain=" + t.site + "&sz=256";
 
 function metaOfFilm(f) {
   return {
@@ -836,12 +846,89 @@ builder.defineMetaHandler(async ({ type, id }) => {
   return { meta: null };
 });
 
+function parseImdbRequest(type, id) {
+  if (type !== "movie" && type !== "series") return null;
+  const raw = String(id || "");
+  const m = raw.match(/^(tt\d+)(?::(\d+):(\d+))?$/i);
+  if (!m) return null;
+  return {
+    imdbId: m[1].toLowerCase(),
+    season: m[2] !== undefined ? Number(m[2]) : null,
+    episode: m[3] !== undefined ? Number(m[3]) : null
+  };
+}
+
+function parseHttpOnlyConfig(config) {
+  if (!config) return false;
+  if (typeof config === "string") {
+    const s = config.toLowerCase().trim();
+    if (!s) return false;
+    if (s.includes("httponly=1") || s.includes("httponly=true") || s.includes("httponly=on")) return true;
+    if (s.includes("directonly=1") || s.includes("directonly=true")) return true;
+    if (s === "1" || s === "true" || s === "on") return true;
+    // Stremio config may be JSON/base64-ish; try parse
+    try {
+      const decoded = decodeURIComponent(s);
+      if (decoded !== s) return parseHttpOnlyConfig(decoded);
+    } catch (_) {}
+    try {
+      if (s.startsWith("{")) return parseHttpOnlyConfig(JSON.parse(s));
+    } catch (_) {}
+    try {
+      const b64 = Buffer.from(config, "base64").toString("utf8");
+      if (b64 && b64 !== config && b64.toLowerCase().includes("httponly")) return parseHttpOnlyConfig(b64);
+    } catch (_) {}
+    return false;
+  }
+  if (typeof config === "object") {
+    const v = config.httpOnly ?? config.directOnly ?? config.onlyHttp ?? config.http_only;
+    if (v === true || v === "true" || v === "1" || v === 1 || v === "on") return true;
+    // Stremio may nest config in {config:"..."} or pass query-like keys
+    for (const [k, val] of Object.entries(config)) {
+      if (String(k).toLowerCase().includes("httponly") && (val === true || val === "true" || val === "1" || val === "on")) return true;
+    }
+    return false;
+  }
+  return false;
+}
+
+async function resolveImdbStreams(type, id, config, extra) {
+  const req = parseImdbRequest(type, id);
+  if (!req) return [];
+
+  const httpOnly = parseHttpOnlyConfig(config) || parseHttpOnlyConfig(extra);
+  let meta = null;
+  try {
+    meta = await getMeta(type, req.imdbId);
+  } catch (err) {
+    console.error(`[meta] Cinemeta falhou para ${req.imdbId}: ${err.message || err}`);
+  }
+
+  const ctx = {
+    type,
+    imdbId: req.imdbId,
+    season: req.season,
+    episode: req.episode,
+    meta,
+    httpOnly
+  };
+
+  return resolveStreams(ctx);
+}
+
 // ---------------------------------------------------------------------------
-// STREAM  (LivePix sempre em primeiro)
+// STREAM  (LivePix sempre em primeiro nos cat\u00e1logos VyraCine)
 // ---------------------------------------------------------------------------
-builder.defineStreamHandler(async ({ type, id }) => {
+builder.defineStreamHandler(async ({ type, id, extra, config }) => {
   // O proprio botao de doacao
   if (id === DONATE_ID || id === "zintv:doacao") return { streams: [donateStream] };
+
+  // IMDb (filmes/s\u00e9ries) -> fontes externas modulares
+  const imdbReq = parseImdbRequest(type, id);
+  if (imdbReq) {
+    const streams = await resolveImdbStreams(type, id, config, extra);
+    return { streams };
+  }
 
   // Cinema de dominio publico (video real, sem tela preta)
   if (id.startsWith("vyracine:cine:") || id.startsWith("zintv:cine:")) {
@@ -851,8 +938,8 @@ builder.defineStreamHandler(async ({ type, id }) => {
       streams: [
         { ...donateStream },
         {
-          name: "📼 Archive.org",
-          title: `${f.name} (${f.year})\nDomínio público`,
+          name: "[Archive.org]\nMP4 Direto",
+          title: `${f.name} (${f.year})\n\u26A1 Streaming HTTP direto \u2022 Dom\u00ednio p\u00fablico`,
           url: filmUrl(f),
           behaviorHints: { notWebReady: false, bingeGroup: "vyracine-cinema" }
         }
@@ -868,7 +955,7 @@ builder.defineStreamHandler(async ({ type, id }) => {
       streams: [
         { ...donateStream },
         {
-          name: "🌍 Ao vivo",
+          name: "[VyraCine TV]\nHLS Direto",
           title: `${t.name}\n${t.country} • sinal oficial`,
           url: t.url,
           behaviorHints: { notWebReady: false, bingeGroup: "vyracine-mundo" }
@@ -887,8 +974,8 @@ builder.defineStreamHandler(async ({ type, id }) => {
       streams: [
         { ...donateStream },
         {
-          name: "📻 Ao vivo",
-          title: `${r.name}\n${radioQuality(r)}`,
+          name: "[VyraCine R\u00e1dio]\nAo vivo",
+          title: `${r.name}\n${radioQuality(r) || "Áudio ao vivo"}`,
           url: r.url
         }
       ]
@@ -899,7 +986,7 @@ builder.defineStreamHandler(async ({ type, id }) => {
 
   if (type === "series") {
     const url = episodeUrl.get(id);
-    return { streams: [{ ...donateStream }, ...(url ? [{ url, title: "Assistir" }] : [])] };
+    return { streams: [{ ...donateStream }, ...(url ? [{ name: "[VyraCine]\nCanal", title: "Assistir", url }] : [])] };
   }
 
   const ref = fromId(id);
@@ -908,7 +995,7 @@ builder.defineStreamHandler(async ({ type, id }) => {
   return {
     streams: [
       { ...donateStream },
-      { title: ref.name, url: ref.url }
+      { name: "[VyraCine]\nCanal ao vivo", title: ref.name, url: ref.url }
     ]
   };
 });
@@ -918,14 +1005,16 @@ builder.defineStreamHandler(async ({ type, id }) => {
 // ---------------------------------------------------------------------------
 (async () => {
   await loadList();
-  serveHTTP(builder.getInterface(), { port: PORT });
+
+  const addonInterface = builder.getInterface();
+  serveHTTP(addonInterface, { port: PORT, cacheMaxAge: 60 * 5 });
   console.log(`VyraCine addon rodando na porta ${PORT}`);
 
   // radios carregam em segundo plano (nao atrasam o boot)
-  loadRadios().catch((e) => console.error("Erro ao carregar rádios:", e.message));
+  loadRadios().catch((e) => console.error("Erro ao carregar r\u00e1dios:", e.message));
 
   setInterval(() => {
     loadList().catch((e) => console.error("Erro ao atualizar lista:", e.message));
-    loadRadios().catch((e) => console.error("Erro ao atualizar rádios:", e.message));
+    loadRadios().catch((e) => console.error("Erro ao atualizar r\u00e1dios:", e.message));
   }, 30 * 60 * 1000);
 })();

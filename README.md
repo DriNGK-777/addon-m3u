@@ -33,6 +33,17 @@ https://SEU-SERVICO.onrender.com/manifest.json
    - Start Command: `npm start`
 4. Deploy e copie a URL p?blica `/manifest.json`
 
+## Fontes de stream (IMDb)
+
+Quando um cliente Stremio pede `/stream/{type}/{imdbId}.json`, o addon resolve o t?tulo via Cinemeta e consulta fontes em paralelo (`Promise.allSettled`, timeout por fonte):
+- **YTS** (filmes, torrent `infoHash`)
+- **EZTV** (s?ries por temporada/epis?dio, torrent `infoHash`)
+- **Archive.org** (MP4 HTTP direto)
+- **Torrents-CSV** (fallback torrent `infoHash`)
+
+Config do addon:
+- `httpOnly` (`Somente links diretos (HTTP)`): retorna s? streams HTTP diretos (sem `infoHash`).
+
 ## Configura??o (vari?veis de ambiente)
 
 | Vari?vel | Descri??o |

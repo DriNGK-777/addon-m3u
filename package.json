@@ -1,7 +1,7 @@
 {
   "name": "vyracine-addon",
   "version": "2.0.0",
-  "description": "VyraCine - TV aberta, r?dios, cinema gr?tis e TV do mundo para Stremio.",
+  "description": "VyraCine - TV aberta, rádios, cinema grátis e TV do mundo para Stremio.",
   "main": "addon.js",
   "scripts": {
     "start": "node addon.js"
