@@ -140,6 +140,19 @@ const manifest = {
       type: "checkbox",
       title: "Somente links diretos (HTTP)",
       default: false
+    },
+    {
+      key: "debridService",
+      type: "select",
+      title: "Debrid (opcional: faz streams tocarem)",
+      options: ["none", "realdebrid", "alldebrid", "premiumize", "debridlink", "torbox", "offcloud", "easydebrid"],
+      default: "none"
+    },
+    {
+      key: "debridKey",
+      type: "text",
+      title: "Chave API do Debrid (opcional)",
+      default: ""
     }
   ],
   resources: ["catalog", "meta", "stream"],
@@ -892,11 +905,67 @@ function parseHttpOnlyConfig(config) {
   return false;
 }
 
+function parseDebridConfig(config) {
+  const out = { service: "", key: "" };
+  const allowed = new Set(["realdebrid", "alldebrid", "premiumize", "debridlink", "torbox", "offcloud", "easydebrid", "putio"]);
+  const pick = (obj) => {
+    if (!obj || typeof obj !== "object") return;
+    for (const [k0, v] of Object.entries(obj)) {
+      const k = String(k0).toLowerCase().trim();
+      const val = String(v ?? "").trim();
+      if (!val) continue;
+      if (!out.service && (k === "debridservice" || k === "debrid_service" || k === "debridprovider" || k === "debrid_provider")) out.service = val.toLowerCase();
+      if (!out.key && (k === "debridkey" || k === "debrid_key" || k === "debridapikey" || k === "apikey" || k === "api_key" || k === "debrid_token")) out.key = val;
+      if (!out.key && allowed.has(k)) { out.service = k; out.key = val; }
+    }
+  };
+  const parseStr = (s) => {
+    if (!s || typeof s !== "string") return;
+    const raw = s.trim();
+    if (!raw) return;
+    try {
+      if (raw.includes("%7B") || raw.includes("%22") || raw.includes("%3D")) {
+        const dec = decodeURIComponent(raw);
+        if (dec && dec !== raw) { parseStr(dec); }
+      }
+    } catch (_) {}
+    try { if (raw.startsWith("{")) pick(JSON.parse(raw)); } catch (_) {}
+    for (const name of allowed) {
+      const m = raw.match(new RegExp(`(?:^|[|,&?])${name}=([^|,&/]+)`, "i"));
+      if (m && !out.key) { out.service = name; out.key = decodeURIComponent(m[1]).trim(); }
+    }
+    const mSvc = raw.match(/(?:^|[|,&?])(?:debridservice|debridprovider)=([^|,&/]+)/i);
+    const mKey = raw.match(/(?:^|[|,&?])(?:debridkey|debridapikey|apikey|debrid_token)=([^|,&/]+)/i);
+    if (mSvc && !out.service) out.service = decodeURIComponent(mSvc[1]).trim().toLowerCase();
+    if (mKey && !out.key) out.key = decodeURIComponent(mKey[1]).trim();
+    try {
+      const b64 = Buffer.from(raw, "base64").toString("utf8");
+      if (b64 && b64 !== raw && (b64.includes("debrid") || b64.includes("realdebrid") || b64.includes("{"))) parseStr(b64);
+    } catch (_) {}
+  };
+
+  if (typeof config === "string") parseStr(config);
+  else if (config && typeof config === "object") {
+    pick(config);
+    if (typeof config.config === "string") parseStr(config.config);
+  }
+  if (out.service === "none" || out.service === "null" || out.service === "undefined") out.service = "";
+  if (!allowed.has(out.service)) {
+    // allow unknown? no
+    if (out.service && !out.key) out.service = "";
+  }
+  if (!out.key) out.service = "";
+  return out;
+}
+
 async function resolveImdbStreams(type, id, config, extra) {
   const req = parseImdbRequest(type, id);
   if (!req) return [];
 
   const httpOnly = parseHttpOnlyConfig(config) || parseHttpOnlyConfig(extra);
+  const debridA = parseDebridConfig(config);
+  const debridB = parseDebridConfig(extra);
+  const debrid = debridA.key ? debridA : debridB;
   let meta = null;
   try {
     meta = await getMeta(type, req.imdbId);
@@ -910,7 +979,8 @@ async function resolveImdbStreams(type, id, config, extra) {
     season: req.season,
     episode: req.episode,
     meta,
-    httpOnly
+    httpOnly,
+    debrid
   };
 
   return resolveStreams(ctx);

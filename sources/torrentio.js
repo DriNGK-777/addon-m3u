@@ -114,19 +114,30 @@ function isDualPt(s) {
   return hasPtAudio(text) && /dual[ ._-]?audio|\bdual\b|multi[ ._-]?audio/iu.test(text);
 }
 
-async function sourceTorrentio({ type, imdbId, season, episode }) {
+function buildConfigPrefix(debrid) {
+  if (!debrid || !debrid.key || !debrid.service) return "";
+  const svc = String(debrid.service).toLowerCase().trim();
+  const key = encodeURIComponent(String(debrid.key).trim());
+  const allowed = new Set(["realdebrid", "alldebrid", "premiumize", "debridlink", "torbox", "offcloud", "easydebrid", "putio"]);
+  if (!allowed.has(svc) || !key) return "";
+  return `/${svc}=${key}`;
+}
+
+async function sourceTorrentio({ type, imdbId, season, episode, debrid }) {
   const path = buildPath(type, imdbId, season, episode);
   if (!path) return [];
+  const cfg = buildConfigPrefix(debrid);
+  const base = `${BASE}${cfg}`;
 
   // BR/PT providers first (best chance dublado/dual)
-  const brProviders = `${BASE}/providers=comando,bludv,micoleaodublado${path}`;
+  const brProviders = `${base}/providers=comando,bludv,micoleaodublado${path}`;
   // PT language filter
-  const ptLang = `${BASE}/language=portuguese-brazil|portuguese${path}`;
+  const ptLang = `${base}/language=portuguese-brazil|portuguese${path}`;
   // PT language + seeders sort (more likely to actually play)
-  const ptSeeded = `${BASE}/language=portuguese-brazil|portuguese,sort=seeders${path}`;
+  const ptSeeded = `${base}/language=portuguese-brazil|portuguese,sort=seeders${path}`;
   // general fallback (healthy first)
-  const allSeeded = `${BASE}/sort=seeders${path}`;
-  const all = `${BASE}${path}`;
+  const allSeeded = `${base}/sort=seeders${path}`;
+  const all = `${base}${path}`;
 
   const out = [];
   const seen = new Set();

@@ -63,13 +63,13 @@ function dedupe(streams) {
  * @returns {Promise<Array<object>>}
  */
 async function resolveStreams(opts) {
-  const { type, imdbId, season, episode, httpOnly } = opts;
+  const { type, imdbId, season, episode, httpOnly, debrid } = opts;
   const timeoutMs = 12000;
   const tasks = [];
 
-  // Fonte principal: Torrentio (agrega provedores de filmes/s?ries gr?tis).
+  // Fonte principal: Torrentio (agrega provedores de filmes/s?ries; com Debrid vira HTTP).
   tasks.push(
-    runSource("Torrentio", () => sourceTorrentio({ type, imdbId, season, episode }), timeoutMs)
+    runSource("Torrentio", () => sourceTorrentio({ type, imdbId, season, episode, debrid }), timeoutMs)
   );
 
   const results = await Promise.allSettled(tasks);
