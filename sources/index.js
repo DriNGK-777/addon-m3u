@@ -1,4 +1,5 @@
 const { sourceTorrentio } = require("./torrentio");
+const { sourcePeerflix } = require("./peerflix");
 
 /**
  * Run a source with timeout and return [] on failure.
@@ -70,6 +71,10 @@ async function resolveStreams(opts) {
   // Fonte principal: Torrentio (agrega provedores de filmes/s?ries; com Debrid vira HTTP).
   tasks.push(
     runSource("Torrentio", () => sourceTorrentio({ type, imdbId, season, episode, debrid }), timeoutMs)
+  );
+  // P2P gr?tis extra (ESP/LATAM) ? aumenta cobertura.
+  tasks.push(
+    runSource("Peerflix", () => sourcePeerflix({ type, imdbId, season, episode }), timeoutMs)
   );
 
   const results = await Promise.allSettled(tasks);
