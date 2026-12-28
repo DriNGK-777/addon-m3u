@@ -1,21 +1,21 @@
 # VyraCine Addon
 
-Addon **VyraCine** para Stremio: **TV aberta, r?dios, cinema gr?tis e TV do mundo**.
+Addon **VyraCine** para Stremio: **TV aberta, rádios, cinema grátis e TV do mundo**.
 
 ## O que ele faz
 
-- Lista canais de TV aberta/p?blica brasileiros a partir de listas M3U (por padr?o, iptv-org Brasil).
+- Lista canais de TV aberta/pública brasileiros a partir de listas M3U (por padrão, iptv-org Brasil).
 - Mostra os canais no Stremio, com logo, nome e grupo.
 - Reproduz canais ao vivo.
-- **?? R?dios ao Vivo**: r?dios brasileiras via API p?blica Radio Browser (sem chave).
-- **?? Cinema Gr?tis**: filmes em dom?nio p?blico/licen?a livre do Archive.org (MP4).
-- **?? TV do Mundo**: emissoras p?blicas/internacionais com HLS oficial aberto.
-- **Cat?logos de streamings**: fileiras de descoberta (Netflix, Globoplay, Max, Disney+, Prime Video, Pluto TV etc.) via dados p?blicos JustWatch (sem chave).
-- **?? Apoie o VyraCine**: card/link de apoio da comunidade.
+- **🔛 Rádios ao Vivo**: rádios brasileiras via API pública Radio Browser (sem chave).
+- **🎬 Cinema Grátis**: filmes em domínio público/licença livre do Archive.org (MP4).
+- **🌍 TV do Mundo**: emissoras públicas/internacionais com HLS oficial aberto.
+- **Catálogos de streamings**: fileiras de descoberta (Netflix, Globoplay, Max, Disney+, Prime Video, Pluto TV etc.) via dados públicos JustWatch (sem chave).
+- **💀 Apoie o VyraCine**: card/link de apoio da comunidade.
 
-> Os cat?logos de streaming s?o s? de **descoberta** (n?o entregam v?deo).
+> Os catálogos de streaming são só de **descoberta** (não entregam vídeo).
 
-## Instala??o no Stremio
+## Instalação no Stremio
 
 Depois do deploy no Render, adicione no Stremio:
 
@@ -31,26 +31,26 @@ https://SEU-SERVICO.onrender.com/manifest.json
    - Runtime: `Node`
    - Build Command: `npm install`
    - Start Command: `npm start`
-4. Deploy e copie a URL p?blica `/manifest.json`
+4. Deploy e copie a URL pública `/manifest.json`
 
 ## Fontes de stream (IMDb)
 
-Quando um cliente Stremio pede `/stream/{type}/{imdbId}.json`, o addon resolve o t?tulo via Cinemeta e consulta fontes em paralelo (`Promise.allSettled`, timeout por fonte):
+quando um cliente Stremio pede `/stream/{type}/{imdbId}.json`, o addon resolve o título via Cinemeta e consulta fontes em paralelo (`Promise.allSettled`, timeout por fonte):
 - **YTS** (filmes, torrent `infoHash`)
-- **EZTV** (s?ries por temporada/epis?dio, torrent `infoHash`)
+- **EZTV** (séries por temporada/episódio, torrent `infoHash`)
 - **Archive.org** (MP4 HTTP direto)
 - **Torrents-CSV** (fallback torrent `infoHash`)
 
 Config do addon:
-- `httpOnly` (`Somente links diretos (HTTP)`): retorna s? streams HTTP diretos (sem `infoHash`).
+- `httpOnly` (`Somente links diretos (HTTP)`): retorna só streams HTTP diretos (sem `infoHash`).
 
-## Configura??o (vari?veis de ambiente)
+## Configuração (variáveis de ambiente)
 
-| Vari?vel | Descri??o |
+| Variável | Descrição |
 |----------|-----------|
 | `M3U_URL` | URL de uma lista M3U (opcional) |
-| `M3U_URLS` | V?rias listas separadas por v?rgula (opcional) |
-| `STREAMING_PROVIDERS` | Streamings nos cat?logos (padr?o: `nfx,gop,mxx,dnp,prv,ptv`) |
+| `M3U_URLS` | Várias listas separadas por vírgula (opcional) |
+| `STREAMING_PROVIDERS` | Streamings nos catálogos (padrão: `nfx,gop,mxx,dnp,prv,ptv`) |
 | `LOGO_URL` | Logo do addon (opcional) |
 | `DONATE_URL` | Link de apoio (opcional) |
 
@@ -66,8 +66,8 @@ npm start
 
 Abra: `http://127.0.0.1:7000/manifest.json`
 
-## Observa??es
+## Observações
 
-- S? conte?do aberto/p?blico/oficial.
-- No plano gr?tis do Render, primeira abertura pode demorar (cold start).
+- Só conteúdo aberto/público/oficial.
+- No plano grátis do Render, primeira abertura pode demorar (cold start).
 - Discord VyraCine: https://discord.gg/kRs8v4p7hy
