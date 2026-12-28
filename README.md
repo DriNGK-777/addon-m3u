@@ -35,14 +35,11 @@ https://SEU-SERVICO.onrender.com/manifest.json
 
 ## Fontes de stream (IMDb)
 
-quando um cliente Stremio pede `/stream/{type}/{imdbId}.json`, o addon resolve o título via Cinemeta e consulta fontes em paralelo (`Promise.allSettled`, timeout por fonte):
-- **YTS** (filmes, torrent `infoHash`)
-- **EZTV** (séries por temporada/episódio, torrent `infoHash`)
-- **Archive.org** (MP4 HTTP direto)
-- **Torrents-CSV** (fallback torrent `infoHash`)
+Quando um cliente Stremio pede /stream/{type}/{imdbId}.json, o addon resolve o título via Cinemeta e consulta a fonte:
+- **Torrentio** (filmes e séries, agrega provedores torrent por IMDb)
 
 Config do addon:
-- `httpOnly` (`Somente links diretos (HTTP)`): retorna só streams HTTP diretos (sem `infoHash`).
+- httpOnly (Somente links diretos (HTTP)): retorna só streams HTTP diretos (sem infoHash) quando disponíveis.
 
 ## Configuração (variáveis de ambiente)
 

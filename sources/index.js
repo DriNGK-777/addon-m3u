@@ -1,7 +1,4 @@
-const { sourceYts } = require("./yts");
-const { sourceEztv } = require("./eztv");
-const { sourceArchive } = require("./archive");
-const { sourceTorrentsCsv } = require("./torrentscsv");
+const { sourceTorrentio } = require("./torrentio");
 
 /**
  * Run a source with timeout and return [] on failure.
@@ -44,7 +41,9 @@ function dedupe(streams) {
   const seen = new Set();
   const out = [];
   for (const s of streams) {
-    const key = s.infoHash ? `ih:${s.infoHash.toLowerCase()}` : `url:${s.url}`;
+    const key = s.infoHash
+      ? `ih:${s.infoHash.toLowerCase()}:${s.fileIdx ?? ""}`
+      : `url:${s.url}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(s);
@@ -64,22 +63,14 @@ function dedupe(streams) {
  * @returns {Promise<Array<object>>}
  */
 async function resolveStreams(opts) {
-  const { type, imdbId, season, episode, meta, httpOnly } = opts;
-  const timeoutMs = 5000;
+  const { type, imdbId, season, episode, httpOnly } = opts;
+  const timeoutMs = 12000;
   const tasks = [];
 
-  // HTTP-direct source
-  tasks.push(runSource("Archive.org", () => sourceArchive({ type, imdbId, meta, season, episode }), timeoutMs));
-
-  // Torrent sources
-  if (!httpOnly) {
-    if (type === "movie") {
-      tasks.push(runSource("YTS", () => sourceYts({ type, imdbId }), timeoutMs));
-    } else if (type === "series") {
-      tasks.push(runSource("EZTV", () => sourceEztv({ type, imdbId, season, episode }), timeoutMs));
-    }
-    tasks.push(runSource("Torrents-CSV", () => sourceTorrentsCsv({ type, imdbId, meta, season, episode }), timeoutMs));
-  }
+  // Fonte principal: Torrentio (agrega provedores de filmes/s?ries gr?tis).
+  tasks.push(
+    runSource("Torrentio", () => sourceTorrentio({ type, imdbId, season, episode }), timeoutMs)
+  );
 
   const results = await Promise.allSettled(tasks);
   const flat = [];
@@ -87,7 +78,6 @@ async function resolveStreams(opts) {
     if (r.status === "fulfilled" && Array.isArray(r.value)) flat.push(...r.value);
   }
 
-  // Keep source separation order: Archive, YTS, EZTV, Torrents-CSV (already by tasks order)
   const normalized = flat.map(normalizeStream).filter(Boolean);
   const filtered = httpOnly ? normalized.filter((s) => !!s.url && !s.infoHash) : normalized;
   return dedupe(filtered);
