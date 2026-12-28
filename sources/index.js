@@ -79,8 +79,14 @@ async function resolveStreams(opts) {
   }
 
   const normalized = flat.map(normalizeStream).filter(Boolean);
-  const filtered = httpOnly ? normalized.filter((s) => !!s.url && !s.infoHash) : normalized;
-  return dedupe(filtered);
+  // httpOnly: prefer direct HTTP URLs. If none exist, fall back to full list
+  // (torrents) instead of returning empty ? better than "nothing loads".
+  if (httpOnly) {
+    const httpOnlyList = normalized.filter((s) => !!s.url && !s.infoHash);
+    if (httpOnlyList.length > 0) return dedupe(httpOnlyList);
+    console.warn("[sources] httpOnly ativo mas sem URLs HTTP diretas; retornando torrents como fallback");
+  }
+  return dedupe(normalized);
 }
 
 module.exports = { resolveStreams };

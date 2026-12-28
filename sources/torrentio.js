@@ -59,6 +59,12 @@ function hasNonPtDubOnly(text) {
   return hasDub && !hasPtAudio(text);
 }
 
+function parseSeeds(s) {
+  const text = `${s.name || ""}\n${s.title || ""}`;
+  const m = text.match(/\u{1F464}\s*(\d+)/u);
+  return m ? Number(m[1]) : null; // null = unknown
+}
+
 function scoreStream(s) {
   const text = `${s.name || ""}\n${s.title || ""}`.toLowerCase();
   let score = 0;
@@ -75,8 +81,9 @@ function scoreStream(s) {
   if (/\b720p\b/i.test(text)) score += 30;
   if (/\b480p\b/i.test(text)) score += 10;
 
-  const seedMatch = text.match(/\u{1F464}\s*(\d+)/u);
-  if (seedMatch) score += Math.min(20, Math.floor(Number(seedMatch[1]) / 10));
+  const seeds = parseSeeds(s);
+  if (seeds !== null) score += Math.min(25, Math.floor(seeds / 5));
+  if (seeds === 0) score -= 80; // dead torrent ? likely never loads
 
   return score;
 }
@@ -115,7 +122,10 @@ async function sourceTorrentio({ type, imdbId, season, episode }) {
   const brProviders = `${BASE}/providers=comando,bludv,micoleaodublado${path}`;
   // PT language filter
   const ptLang = `${BASE}/language=portuguese-brazil|portuguese${path}`;
-  // general fallback
+  // PT language + seeders sort (more likely to actually play)
+  const ptSeeded = `${BASE}/language=portuguese-brazil|portuguese,sort=seeders${path}`;
+  // general fallback (healthy first)
+  const allSeeded = `${BASE}/sort=seeders${path}`;
   const all = `${BASE}${path}`;
 
   const out = [];
@@ -137,9 +147,11 @@ async function sourceTorrentio({ type, imdbId, season, episode }) {
   }
 
   await addFrom(brProviders, "PT-BR/Dublado", 80);
-  await addFrom(ptLang, "PT-BR/PT", 100);
+  await addFrom(ptLang, "PT-BR/PT", 120);
+  await addFrom(ptSeeded, "PT-BR/PT seeded", 140);
   // global fallback only to fill gaps
-  await addFrom(all, "", 140);
+  await addFrom(allSeeded, "seeded", 180);
+  await addFrom(all, "", 220);
 
   const dubbed = [];
   const dualPt = [];
@@ -152,9 +164,25 @@ async function sourceTorrentio({ type, imdbId, season, episode }) {
     else rest.push(s);
   }
 
-  // Prefer PT dublado/dual first; then other PT; then global fallback.
-  const ordered = [...sortStreams(dubbed), ...sortStreams(dualPt), ...sortStreams(ptOther), ...sortStreams(rest)];
-  return ordered.slice(0, 60);
+  // Within each bucket: alive seeded first, unknown next, dead (0 seeds) last.
+  function sortBucket(arr) {
+    const alive = [];
+    const unknown = [];
+    const dead = [];
+    for (const s of sortStreams(arr)) {
+      const seeds = parseSeeds(s);
+      if (seeds === 0) dead.push(s);
+      else if (seeds === null) unknown.push(s);
+      else alive.push(s);
+    }
+    // unknown seeds can be stale metadata; don't let them dominate top slots
+    const topUnknown = unknown.slice(0, 3);
+    const restUnknown = unknown.slice(3);
+    return [...alive, ...topUnknown, ...restUnknown, ...dead];
+  }
+
+  const ordered = [...sortBucket(dubbed), ...sortBucket(dualPt), ...sortBucket(ptOther), ...sortBucket(rest)];
+  return ordered.slice(0, 80);
 }
 
 module.exports = { sourceTorrentio };
