@@ -153,7 +153,7 @@ async function resolveStreams(opts) {
 
   // httpOnly: somente links HTTP diretos (Debrid/Web). Sem P2P.
   if (httpOnly) {
-    return dedupe(baseList.filter((s) => !!s.url && !s.infoHash));
+    return dedupe(baseList.filter((s) => !!s.url));
   }
   return dedupe(baseList);
 }

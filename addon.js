@@ -124,7 +124,7 @@ const extraCinema = [
 
 const manifest = {
   id: "com.vyracine.addon",
-  version: "2.3.0",
+  version: "2.3.1",
   name: "VyraCine",
   description:
     "VyraCine - TV aberta, rÃ¡dios, cinema grÃ¡tis e TV do mundo para Stremio. Discord: https://discord.gg/kRs8v4p7hy",
@@ -138,20 +138,20 @@ const manifest = {
     {
       key: "httpOnly",
       type: "checkbox",
-      title: "Somente HTTP direto (ligue se usar Debrid/Web). Desligado = P2P gratis",
+      title: "Somente HTTP direto (ligue para Debrid/Web). Desligado = P2P gratis",
       default: false
     },
     {
       key: "debridService",
       type: "select",
-      title: "Debrid (gera link HTTP; opcional)",
+      title: "Debrid (gera link HTTP). Para TorBox gratis: escolha torbox",
       options: ["none", "realdebrid", "alldebrid", "premiumize", "debridlink", "torbox", "offcloud", "easydebrid"],
       default: "none"
     },
     {
       key: "debridKey",
       type: "text",
-      title: "Chave API do Debrid (obrigatoria se usar Debrid)",
+      title: "Chave API do Debrid (cole a chave do TorBox aqui)",
       default: ""
     }
   ],
@@ -962,10 +962,11 @@ async function resolveImdbStreams(type, id, config, extra) {
   const req = parseImdbRequest(type, id);
   if (!req) return [];
 
-  const httpOnly = parseHttpOnlyConfig(config) || parseHttpOnlyConfig(extra);
   const debridA = parseDebridConfig(config);
   const debridB = parseDebridConfig(extra);
   const debrid = debridA.key ? debridA : debridB;
+  // httpOnly expl?cito OU debrid configurado => s? HTTP direto
+  const httpOnly = parseHttpOnlyConfig(config) || parseHttpOnlyConfig(extra) || !!(debrid.service && debrid.key);
   let meta = null;
   try {
     meta = await getMeta(type, req.imdbId);
@@ -1088,3 +1089,4 @@ builder.defineStreamHandler(async ({ type, id, extra, config }) => {
     loadRadios().catch((e) => console.error("Erro ao atualizar r\u00e1dios:", e.message));
   }, 30 * 60 * 1000);
 })();
+
