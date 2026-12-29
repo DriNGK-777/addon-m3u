@@ -27,7 +27,7 @@ const donateStream = {
   externalUrl: DONATE_URL,
   name: "💚 LivePix",
   title: DONATE_NAME,
-  description: "Apoie o VyraCine com uma doação via LivePix"
+  description: "VyraCine - filmes e series PT-BR dublado (480p/720p) gratis + TV, radios e cinema. Fontes P2P gratis.",
 };
 
 function donateMeta(type) {
@@ -124,7 +124,7 @@ const extraCinema = [
 
 const manifest = {
   id: "com.vyracine.addon",
-  version: "2.0.0",
+  version: "2.1.0",
   name: "VyraCine",
   description:
     "VyraCine - TV aberta, rádios, cinema grátis e TV do mundo para Stremio. Discord: https://discord.gg/kRs8v4p7hy",

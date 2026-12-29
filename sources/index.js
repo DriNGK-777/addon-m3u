@@ -1,5 +1,6 @@
 const { sourceTorrentio } = require("./torrentio");
 const { sourcePeerflix } = require("./peerflix");
+const { sourceMicoLeao } = require("./micoleao");
 
 /**
  * Run a source with timeout and return [] on failure.
@@ -68,14 +69,34 @@ async function resolveStreams(opts) {
   const timeoutMs = 12000;
   const tasks = [];
 
-  // Fonte principal: Torrentio (agrega provedores de filmes/s?ries; com Debrid vira HTTP).
+  // 4 fontes gr?tis, separadas por nome no player (pedido: 480p/720p, PT-BR/dublado).
+  // 1) VyraCine 720p  (Torrentio BR/PT seeders, s? 720p)
   tasks.push(
-    runSource("Torrentio", () => sourceTorrentio({ type, imdbId, season, episode, debrid }), timeoutMs)
+    runSource("VyraCine 720p", () => sourceTorrentio({ type, imdbId, season, episode, debrid, quality: "720p" }), timeoutMs)
   );
-  // P2P gr?tis extra (ESP/LATAM) ? aumenta cobertura.
+  // 2) VyraCine 480p  (Torrentio BR/PT seeders, s? 480p)
   tasks.push(
-    runSource("Peerflix", () => sourcePeerflix({ type, imdbId, season, episode }), timeoutMs)
+    runSource("VyraCine 480p", () => sourceTorrentio({ type, imdbId, season, episode, debrid, quality: "480p" }), timeoutMs)
   );
+  // 3) VyraCine Dublado (Mico-Le?o BR dublado, P2P gr?tis)
+  tasks.push(
+    runSource("VyraCine Dublado", () => sourceMicoLeao({ type, imdbId, season, episode }), timeoutMs)
+  );
+  // 4) VyraCine Reserva (Peerflix, fallback gr?tis)
+  tasks.push(
+    runSource("VyraCine Reserva", () => sourcePeerflix({ type, imdbId, season, episode }), timeoutMs)
+  );
+
+  // Filtro final: s? 480p/720p (pedido do usu?rio).
+  function is480_720(stream) {
+    const text = `${stream?.name || ""}\n${stream?.title || ""}`.toLowerCase();
+    if (/\b(2160p|4k|uhd|1080p)\b/.test(text)) return false;
+    if (/\b(cam|hdcam|camrip|telesync|\bts\b|tc|screener|\bscr\b|dvdscr)\b/.test(text)) return false;
+    if (/\b(480p|720p)\b/.test(text)) return true;
+    // allow direct mp4/web URLs with no resolution tag
+    if (stream?.url && /\.mp4(\?|$)/i.test(stream.url)) return true;
+    return false;
+  }
 
   const results = await Promise.allSettled(tasks);
   const flat = [];
@@ -84,14 +105,18 @@ async function resolveStreams(opts) {
   }
 
   const normalized = flat.map(normalizeStream).filter(Boolean);
+  // Prefer 480p/720p only (user request: stable/free). Fallback if filter empties.
+  const qualityFiltered = normalized.filter(is480_720);
+  const baseList = qualityFiltered.length ? qualityFiltered : normalized;
+
   // httpOnly: prefer direct HTTP URLs. If none exist, fall back to full list
   // (torrents) instead of returning empty ? better than "nothing loads".
   if (httpOnly) {
-    const httpOnlyList = normalized.filter((s) => !!s.url && !s.infoHash);
+    const httpOnlyList = baseList.filter((s) => !!s.url && !s.infoHash);
     if (httpOnlyList.length > 0) return dedupe(httpOnlyList);
-    console.warn("[sources] httpOnly ativo mas sem URLs HTTP diretas; retornando torrents como fallback");
+    console.warn("[sources] httpOnly ativo mas sem URLs HTTP diretas; retornando lista normal como fallback");
   }
-  return dedupe(normalized);
+  return dedupe(baseList);
 }
 
 module.exports = { resolveStreams };

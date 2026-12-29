@@ -22,9 +22,12 @@ function normalize(item, sourceLabel) {
 
   const nameRaw = typeof item.name === "string" ? item.name.trim() : "";
   const titleRaw = typeof item.title === "string" ? item.title.trim() : "";
-  const name = nameRaw
-    ? (nameRaw.toLowerCase().includes("torrentio") ? nameRaw : `[Torrentio]\n${nameRaw}`)
-    : "[Torrentio]";
+  const baseName = nameRaw.replace(/torrentio/ig, "").trim();
+  // Nome por qualidade (pedido: separado 480p/720p)
+  const qMatch = `${nameRaw}\n${titleRaw}`.match(/\b(480p|720p|1080p|2160p|4k)\b/i);
+  const q = qMatch ? qMatch[1].toLowerCase().replace("2160p", "4k") : "";
+  const label = sourceLabel || "VyraCine BR";
+  const name = q ? `[${label}]\n${q.toUpperCase()}` : `[${label}]`;
 
   // Keep sourceLabel out of title to avoid polluting PT detection.
   const out = { name, title: titleRaw || undefined };
@@ -33,7 +36,8 @@ function normalize(item, sourceLabel) {
   if (item.fileIdx !== undefined && Number.isFinite(Number(item.fileIdx))) out.fileIdx = Number(item.fileIdx);
   if (Array.isArray(item.sources)) out.sources = item.sources;
   const bh = item.behaviorHints && typeof item.behaviorHints === "object" ? { ...item.behaviorHints } : {};
-  if (!bh.bingeGroup) bh.bingeGroup = "vyracine-torrentio";
+  const bg = String(sourceLabel || "vyracine-br").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  if (!bh.bingeGroup) bh.bingeGroup = `vyracine-${bg}`;
   out.behaviorHints = bh;
   return out;
 }
@@ -75,11 +79,11 @@ function scoreStream(s) {
   if (/multi[ ._-]?audio/.test(text) && hasPtAudio(text)) score += 15;
   if (hasNonPtDubOnly(text)) score -= 30; // hindi/latino dual etc. below PT
 
-  // Resolution: prefer 1080p/720p over 4K (user complained mostly 4K)
-  if (/\b(2160p|4k)\b/i.test(text)) score -= 10;
-  if (/\b1080p\b/i.test(text)) score += 35;
-  if (/\b720p\b/i.test(text)) score += 30;
-  if (/\b480p\b/i.test(text)) score += 10;
+  // Resolution: pedido do usu?rio = 480p e 720p.
+  if (/\b(2160p|4k)\b/i.test(text)) score -= 160;
+  if (/\b1080p\b/i.test(text)) score -= 40;
+  if (/\b720p\b/i.test(text)) score += 45;
+  if (/\b480p\b/i.test(text)) score += 35;
 
   const seeds = parseSeeds(s);
   if (seeds !== null) score += Math.min(25, Math.floor(seeds / 5));
@@ -123,21 +127,24 @@ function buildConfigPrefix(debrid) {
   return `/${svc}=${key}`;
 }
 
-async function sourceTorrentio({ type, imdbId, season, episode, debrid }) {
+async function sourceTorrentio({ type, imdbId, season, episode, debrid, quality }) {
   const path = buildPath(type, imdbId, season, episode);
   if (!path) return [];
   const cfg = buildConfigPrefix(debrid);
   const base = `${BASE}${cfg}`;
 
-  // BR/PT providers first (best chance dublado/dual)
-  const brProviders = `${base}/providers=comando,bludv,micoleaodublado${path}`;
-  // PT language filter
-  const ptLang = `${base}/language=portuguese-brazil|portuguese${path}`;
-  // PT language + seeders sort (more likely to actually play)
-  const ptSeeded = `${base}/language=portuguese-brazil|portuguese,sort=seeders${path}`;
-  // general fallback (healthy first)
-  const allSeeded = `${base}/sort=seeders${path}`;
-  const all = `${base}${path}`;
+  // Excluir tudo menos a qualidade pedida. (pipe = separador de config no Torrentio)
+  // Para 720p: exclui 480p + HD alto + lixo. Para 480p: exclui 720p + HD alto + lixo.
+  const only720 = "qualityfilter=480p,1080p,2160p,4k,brremux,hdrall,dolbyvision,dv,threed,other,scr,cam,unknown";
+  const only480 = "qualityfilter=720p,1080p,2160p,4k,brremux,hdrall,dolbyvision,dv,threed,other,scr,cam,unknown";
+  const want = quality === "480p" ? "480p" : "720p";
+  const q = want === "480p" ? only480 : only720;
+  const tag = `VyraCine ${want}`;
+
+  // BR/PT dublado + seeders primeiro (mais chance de tocar em PT-BR)
+  const brSeeded = `${base}/providers=comando,bludv,micoleaodublado|sort=seeders|${q}${path}`;
+  const ptBrSeeded = `${base}/language=portuguese-brazil|sort=seeders|${q}${path}`;
+  const globalSeeded = `${base}/sort=seeders|${q}${path}`;
 
   const out = [];
   const seen = new Set();
@@ -157,18 +164,26 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid }) {
     }
   }
 
-  await addFrom(brProviders, "PT-BR/Dublado", 80);
-  await addFrom(ptLang, "PT-BR/PT", 120);
-  await addFrom(ptSeeded, "PT-BR/PT seeded", 140);
-  // global fallback only to fill gaps
-  await addFrom(allSeeded, "seeded", 180);
-  await addFrom(all, "", 220);
+  await addFrom(brSeeded, tag, 30);
+  await addFrom(ptBrSeeded, tag, 70);
+  await addFrom(globalSeeded, tag, 120);
+
+  function isAllowedQuality(s) {
+    const text = streamText(s);
+    // pedido: s? 480p/720p.
+    if (/\b(2160p|4k|uhd|1080p)\b/i.test(text)) return false;
+    if (/\b(cam|hdcam|camrip|telesync|\bts\b|tc|screener|scr|dvdscr)\b/i.test(text)) return false;
+    return /\b(480p|720p)\b/i.test(text);
+  }
+
+  const filteredOut = out.filter(isAllowedQuality);
+  const baseList = filteredOut.length ? filteredOut : out; // fallback se filtro ficar vazio
 
   const dubbed = [];
   const dualPt = [];
   const ptOther = [];
   const rest = [];
-  for (const s of out) {
+  for (const s of baseList) {
     if (isDubbed(s)) dubbed.push(s);
     else if (isDualPt(s)) dualPt.push(s);
     else if (isPtOrDub(s)) ptOther.push(s);
@@ -193,7 +208,7 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid }) {
   }
 
   const ordered = [...sortBucket(dubbed), ...sortBucket(dualPt), ...sortBucket(ptOther), ...sortBucket(rest)];
-  return ordered.slice(0, 80);
+  return ordered.slice(0, 60);
 }
 
 module.exports = { sourceTorrentio };

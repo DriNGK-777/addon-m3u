@@ -23,9 +23,10 @@ function normalize(item) {
   const nameRaw = typeof item.name === "string" ? item.name.trim() : "";
   const titleRaw = typeof item.title === "string" ? item.title.trim()
     : (typeof item.description === "string" ? item.description.trim() : "");
-  const name = nameRaw
-    ? (nameRaw.toLowerCase().includes("peerflix") ? nameRaw : `[Peerflix]\n${nameRaw}`)
-    : "[Peerflix]";
+  const q = /\b480p\b/i.test(`${nameRaw}\n${titleRaw}`) ? "480p" : (/\b720p\b/i.test(`${nameRaw}\n${titleRaw}`) ? "720p" : "");
+  const tag = "VyraCine Reserva";
+  const detail = q || (nameRaw ? nameRaw.replace(/peerflix/ig, "").trim() : "");
+  const name = detail ? `[${tag}]\n${detail}` : `[${tag}]`;
 
   const out = { name, title: titleRaw || undefined };
   if (url) out.url = url;
@@ -38,6 +39,13 @@ function normalize(item) {
   return out;
 }
 
+function isAllowedQuality(item) {
+  const text = `${item?.name || ""}\n${item?.title || item?.description || ""}`.toLowerCase();
+  if (/\b(2160p|4k|uhd)\b/i.test(text)) return false;
+  if (/\b(cam|hdcam|camrip|telesync|\bts\b|tc|screener|scr|dvdscr)\b/i.test(text)) return false;
+  return /\b(720p|1080p)\b/i.test(text);
+}
+
 async function sourcePeerflix({ type, imdbId, season, episode }) {
   const path = buildPath(type, imdbId, season, episode);
   if (!path) return [];
@@ -48,7 +56,9 @@ async function sourcePeerflix({ type, imdbId, season, episode }) {
   if (!res.ok) throw new Error(`Peerflix HTTP ${res.status}`);
   const data = await res.json();
   const streams = Array.isArray(data && data.streams) ? data.streams : [];
-  return streams.map(normalize).filter(Boolean).slice(0, 30);
+  const normalized = streams.filter(isAllowedQuality).map(normalize).filter(Boolean);
+  const fallback = streams.map(normalize).filter(Boolean);
+  return (normalized.length ? normalized : fallback).slice(0, 25);
 }
 
 module.exports = { sourcePeerflix };
