@@ -142,36 +142,18 @@ async function resolveStreams(opts) {
     return false;
   });
 
-  // PT-BR primeiro. EN s? se N?O tiver PT-BR (m?x 1, com aviso de legenda).
+  // S? PT-BR/dublado. Remove qualquer op??o sem ?udio PT.
   const pt = [];
-  const en = [];
   for (const s of filtered) {
     const text = `${s.name || ""}\n${s.title || ""}`;
     const isPt = hasPt(text) || /\[vyracine dublado\]/i.test(s.name || "");
     if (isPt && !s._enFallback) pt.push(s);
-    else if (!isPt && !isForeignNonPt(text)) en.push(s);
   }
-  let baseList = [];
-  if (pt.length > 0) {
-    baseList = pt;
-  } else if (en.length > 0) {
-    const pick = { ...en[0] };
-    const t = `${pick.title || ""}`;
-    if (!/legenda/i.test(t)) pick.title = (t ? t + "\n" : "") + "Sem audio BR. Audio EN - ative legenda PT no player.";
-    const q = /\b480p\b/i.test(`${pick.name}\n${pick.title}`) ? "480p" : "720p";
-    pick.name = `[VyraCine EN P2P]\n${q.toUpperCase()} | Legenda PT`;
-    baseList = [pick];
-  }
+  const baseList = pt;
 
-  // httpOnly: prefer direct HTTP URLs. If none exist, fall back to torrent list.
+  // httpOnly: somente links HTTP diretos (Debrid/Web). Sem P2P.
   if (httpOnly) {
-    const httpOnlyList = baseList.filter((s) => !!s.url && !s.infoHash);
-    if (httpOnlyList.length > 0) return dedupe(httpOnlyList);
-    if (baseList.length > 0) {
-      console.warn("[sources] httpOnly ativo mas sem URLs HTTP diretas; retornando torrents PT/EN como fallback");
-      return dedupe(baseList);
-    }
-    return [];
+    return dedupe(baseList.filter((s) => !!s.url && !s.infoHash));
   }
   return dedupe(baseList);
 }

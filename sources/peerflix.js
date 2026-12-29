@@ -36,16 +36,13 @@ function normalize(item) {
   const text = `${nameRaw}\n${titleRaw}`;
 
   const pt = hasPt(text);
-  const en = isEnglish(text);
   const foreign = isForeignNonPt(text);
-  // regra: PT-BR sempre; se n?o tiver PT, aceitar s? EN (legenda PT no player); remover outras l?nguas
-  if (!pt) {
-    if (!(en && !foreign)) return null;
-  }
+  // S? PT-BR/dublado
+  if (!pt || foreign) return null;
 
   const q = /\b480p\b/i.test(text) ? "480p" : (/\b720p\b/i.test(text) ? "720p" : "");
   const tag = "VyraCine Reserva";
-  const detail = q ? `${q.toUpperCase()}${pt ? " PT-BR" : " EN (use legenda PT)"}` : (pt ? "PT-BR" : "EN (use legenda PT)");
+  const detail = q ? `${q.toUpperCase()} PT-BR` : "PT-BR";
   const name = `[${tag} P2P]\n${detail}`;
   const title = titleRaw || undefined;
 

@@ -1,4 +1,4 @@
-const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
+﻿const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
 const { parseChannels, dedupeChannels } = require("./parse-m3u");
 const { FILMS, TV } = require("./content");
 const { getMeta, normImdbId } = require("./utils/metadata");
@@ -13,19 +13,19 @@ const DEFAULT_LIST = "https://iptv-org.github.io/iptv/countries/br.m3u";
 // ---------------------------------------------------------------------------
 const DONATE_URL = process.env.DONATE_URL || "https://livepix.gg/drinkzin";
 const DONATE_ID = "vyracine:doacao";
-const DONATE_NAME = "💚 VYRACINE - APOIE O PROJETO";
+const DONATE_NAME = "ðŸ’š VYRACINE - APOIE O PROJETO";
 const DONATE_DESC =
-  "O VyraCine é mantido por apoio da comunidade. Apoie em livepix.gg/drinkzin. Discord: https://discord.gg/kRs8v4p7hy";
-const DONATE_GENRE = "💚 Apoie o VyraCine";
+  "O VyraCine Ã© mantido por apoio da comunidade. Apoie em livepix.gg/drinkzin. Discord: https://discord.gg/kRs8v4p7hy";
+const DONATE_GENRE = "ðŸ’š Apoie o VyraCine";
 
 const DONATE_LINKS = [
-  { name: "💚 Apoiar via LivePix", category: "Donation", url: DONATE_URL }
+  { name: "ðŸ’š Apoiar via LivePix", category: "Donation", url: DONATE_URL }
 ];
 
 // Stream do LivePix - sempre o PRIMEIRO da lista
 const donateStream = {
   externalUrl: DONATE_URL,
-  name: "💚 LivePix",
+  name: "ðŸ’š LivePix",
   title: DONATE_NAME,
   description: "VyraCine - filmes e series PT-BR dublado (480p/720p) gratis + TV, radios e cinema. Fontes P2P gratis.",
 };
@@ -45,7 +45,7 @@ function donateMeta(type) {
 }
 
 const donateQuery = (search) =>
-  !!search && /(apoie|apoiar|doa|doac|doaç|pix|livepix|contribu|zintv)/i.test(search);
+  !!search && /(apoie|apoiar|doa|doac|doaÃ§|pix|livepix|contribu|zintv)/i.test(search);
 
 // ---------------------------------------------------------------------------
 // LISTAS M3U
@@ -68,23 +68,23 @@ const CATALOG_DONATE = "vyracine_apoie"; // cat\u00e1logo apoio
 const CATALOG_MOVIES = "vyracine_filmes";
 const CATALOG_SERIES = "vyracine_series";
 const CATALOG_RADIOS = "vyracine_radios"; // r\u00e1dios brasileiras ao vivo
-const CATALOG_CINEMA = "vyracine_cinema"; // filmes de domínio público (Archive.org)
-const CATALOG_MUNDO = "vyracine_tv_mundo"; // emissoras públicas internacionais (HLS)
+const CATALOG_CINEMA = "vyracine_cinema"; // filmes de domÃ­nio pÃºblico (Archive.org)
+const CATALOG_MUNDO = "vyracine_tv_mundo"; // emissoras pÃºblicas internacionais (HLS)
 
 // ---------------------------------------------------------------------------
 // STREAMINGS (JustWatch) - cada servico vira 2 fileiras (filmes e series)
 // ---------------------------------------------------------------------------
 const PROVIDERS = {
-  nfx: { name: "Netflix", emoji: "🟥" },
-  gop: { name: "Globoplay", emoji: "🟠" },
-  mxx: { name: "Max", emoji: "🟦" },
-  dnp: { name: "Disney+", emoji: "🔷" },
-  prv: { name: "Prime Video", emoji: "🔵" },
-  atp: { name: "Apple TV+", emoji: "⚪" },
-  pmp: { name: "Paramount+", emoji: "🔹" },
-  ptv: { name: "Pluto TV", emoji: "🟣" },
-  cru: { name: "Crunchyroll", emoji: "🍥" },
-  lke: { name: "Looke", emoji: "🟡" }
+  nfx: { name: "Netflix", emoji: "ðŸŸ¥" },
+  gop: { name: "Globoplay", emoji: "ðŸŸ " },
+  mxx: { name: "Max", emoji: "ðŸŸ¦" },
+  dnp: { name: "Disney+", emoji: "ðŸ”·" },
+  prv: { name: "Prime Video", emoji: "ðŸ”µ" },
+  atp: { name: "Apple TV+", emoji: "âšª" },
+  pmp: { name: "Paramount+", emoji: "ðŸ”¹" },
+  ptv: { name: "Pluto TV", emoji: "ðŸŸ£" },
+  cru: { name: "Crunchyroll", emoji: "ðŸ¥" },
+  lke: { name: "Looke", emoji: "ðŸŸ¡" }
 };
 
 const STREAMING = (process.env.STREAMING_PROVIDERS || "nfx,gop,mxx,dnp,prv,ptv")
@@ -98,13 +98,13 @@ for (const p of STREAMING) {
   streamingCatalogs.push({
     type: "movie",
     id: `vyracine_st_${p.id}_movie`,
-    name: `${p.emoji} ${p.name} · Filmes`,
+    name: `${p.emoji} ${p.name} Â· Filmes`,
     extra: [{ name: "skip", isRequired: false }]
   });
   streamingCatalogs.push({
     type: "series",
     id: `vyracine_st_${p.id}_series`,
-    name: `${p.emoji} ${p.name} · Séries`,
+    name: `${p.emoji} ${p.name} Â· SÃ©ries`,
     extra: [{ name: "skip", isRequired: false }]
   });
 }
@@ -117,17 +117,17 @@ const extra = [
 const extraCinema = [
   {
     name: "genre",
-    options: ["Comédia", "Terror", "Noir", "Suspense", "Ficção científica", "Faroeste", "Animação", "Nacional"]
+    options: ["ComÃ©dia", "Terror", "Noir", "Suspense", "FicÃ§Ã£o cientÃ­fica", "Faroeste", "AnimaÃ§Ã£o", "Nacional"]
   },
   ...extra
 ];
 
 const manifest = {
   id: "com.vyracine.addon",
-  version: "2.2.0",
+  version: "2.3.0",
   name: "VyraCine",
   description:
-    "VyraCine - TV aberta, rádios, cinema grátis e TV do mundo para Stremio. Discord: https://discord.gg/kRs8v4p7hy",
+    "VyraCine - TV aberta, rÃ¡dios, cinema grÃ¡tis e TV do mundo para Stremio. Discord: https://discord.gg/kRs8v4p7hy",
   logo: LOGO,
   background: LOGO,
   behaviorHints: {
@@ -138,20 +138,20 @@ const manifest = {
     {
       key: "httpOnly",
       type: "checkbox",
-      title: "Somente links diretos (HTTP) - deixe DESLIGADO para P2P torrent gratis",
+      title: "Somente HTTP direto (ligue se usar Debrid/Web). Desligado = P2P gratis",
       default: false
     },
     {
       key: "debridService",
       type: "select",
-      title: "Debrid (opcional: mais estavel que P2P)",
+      title: "Debrid (gera link HTTP; opcional)",
       options: ["none", "realdebrid", "alldebrid", "premiumize", "debridlink", "torbox", "offcloud", "easydebrid"],
       default: "none"
     },
     {
       key: "debridKey",
       type: "text",
-      title: "Chave API do Debrid (opcional)",
+      title: "Chave API do Debrid (obrigatoria se usar Debrid)",
       default: ""
     }
   ],
@@ -159,11 +159,11 @@ const manifest = {
   types: ["tv", "movie", "series"],
   idPrefixes: ["vyracine:", "tt"],
   catalogs: [
-    { type: "tv", id: CATALOG_DONATE, name: "💚 Apoie o VyraCine" },
+    { type: "tv", id: CATALOG_DONATE, name: "ðŸ’š Apoie o VyraCine" },
     { type: "tv", id: CATALOG_CHANNELS, name: "VyraCine TV", extra },
-    { type: "tv", id: CATALOG_RADIOS, name: "📻 Rádios ao Vivo", extra },
-    { type: "movie", id: CATALOG_CINEMA, name: "🎬 Cinema Grátis", extra: extraCinema },
-    { type: "tv", id: CATALOG_MUNDO, name: "🌍 TV do Mundo", extra },
+    { type: "tv", id: CATALOG_RADIOS, name: "ðŸ“» RÃ¡dios ao Vivo", extra },
+    { type: "movie", id: CATALOG_CINEMA, name: "ðŸŽ¬ Cinema GrÃ¡tis", extra: extraCinema },
+    { type: "tv", id: CATALOG_MUNDO, name: "ðŸŒ TV do Mundo", extra },
     ...streamingCatalogs
   ]
 };
@@ -217,18 +217,18 @@ async function loadList() {
   const all = [];
   for (const url of M3U_URLS) {
     try {
-      console.log(`📡 Baixando lista: ${url}`);
+      console.log(`ðŸ“¡ Baixando lista: ${url}`);
       const res = await fetch(url);
       if (!res.ok) {
-        console.error(`❌ HTTP ${res.status}: ${url}`);
+        console.error(`âŒ HTTP ${res.status}: ${url}`);
         continue;
       }
       const text = await res.text();
       const parsed = parseChannels(text);
-      console.log(`✅ ${parsed.length} itens em ${url}`);
+      console.log(`âœ… ${parsed.length} itens em ${url}`);
       all.push(...parsed);
     } catch (err) {
-      console.error(`❌ Erro baixando ${url}:`, err.message);
+      console.error(`âŒ Erro baixando ${url}:`, err.message);
     }
   }
 
@@ -289,7 +289,7 @@ async function loadList() {
   }));
 
   console.log(
-    `📺 Total: ${channels.length} canais | 🎬 ${movies.length} filmes | 📽️ ${seriesList.length} séries`
+    `ðŸ“º Total: ${channels.length} canais | ðŸŽ¬ ${movies.length} filmes | ðŸ“½ï¸ ${seriesList.length} sÃ©ries`
   );
 }
 
@@ -329,7 +329,7 @@ function radioRef(id) {
 function initialsPoster(name) {
   const clean =
     name.replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim().slice(0, 20) ||
-    "Rádio";
+    "RÃ¡dio";
   return (
     "https://ui-avatars.com/api/?name=" +
     encodeURIComponent(clean) +
@@ -387,7 +387,7 @@ async function warmCovers(limit) {
     }
   });
   await Promise.all(workers);
-  console.log(`🎨 Capas de rádio prontas: ${radioPosters.size}`);
+  console.log(`ðŸŽ¨ Capas de rÃ¡dio prontas: ${radioPosters.size}`);
 }
 
 let radioTask = null;
@@ -397,7 +397,7 @@ function loadRadios() {
   radioTask = (async () => {
     for (const base of RADIO_API) {
       try {
-        console.log(`📻 Buscando rádios em ${base}`);
+        console.log(`ðŸ“» Buscando rÃ¡dios em ${base}`);
         const res = await fetch(
           base +
             "/json/stations/searchcountrycode=BR&hidebroken=true&limit=5000&order=clickcount&reverse=true",
@@ -409,7 +409,7 @@ function loadRadios() {
           }
         );
         if (!res.ok) {
-          console.error(`❌ Rádios HTTP ${res.status} em ${base}`);
+          console.error(`âŒ RÃ¡dios HTTP ${res.status} em ${base}`);
           continue;
         }
         const data = await res.json();
@@ -434,14 +434,14 @@ function loadRadios() {
           });
         }
         radios = out;
-        console.log(`📻 ${radios.length} rádios carregadas`);
-        warmCovers(150); // só a primeira página, em segundo plano
+        console.log(`ðŸ“» ${radios.length} rÃ¡dios carregadas`);
+        warmCovers(150); // sÃ³ a primeira pÃ¡gina, em segundo plano
         return;
       } catch (err) {
-        console.error(`❌ Erro nas rádios (${base}):`, err.message);
+        console.error(`âŒ Erro nas rÃ¡dios (${base}):`, err.message);
       }
     }
-    console.log("⚠️ Nenhuma rádio carregada");
+    console.log("âš ï¸ Nenhuma rÃ¡dio carregada");
   })();
   radioTask.then(
     () => (radioTask = null),
@@ -461,8 +461,8 @@ function metaOfRadio(r) {
     name: r.name,
     poster: posterFor(r),
     posterShape: "square",
-    description: `📻 Rádio ao vivo • ${radioQuality(r) || "áudio"} • ${r.city}`,
-    genres: ["📻 Rádios"]
+    description: `ðŸ“» RÃ¡dio ao vivo â€¢ ${radioQuality(r) || "Ã¡udio"} â€¢ ${r.city}`,
+    genres: ["ðŸ“» RÃ¡dios"]
   };
 }
 
@@ -542,12 +542,12 @@ async function jwFetch(pkg, jwType, skip) {
         signal: AbortSignal.timeout(20000)
       });
       if (!res.ok) {
-        console.error("❌ JustWatch " + pkg + " HTTP " + res.status);
+        console.error("âŒ JustWatch " + pkg + " HTTP " + res.status);
         return [];
       }
       const json = await res.json();
       if (json.errors) {
-        console.error("❌ JustWatch " + pkg + ": " + JSON.stringify(json.errors).slice(0, 200));
+        console.error("âŒ JustWatch " + pkg + ": " + JSON.stringify(json.errors).slice(0, 200));
         return [];
       }
       const edges = (json.data && json.data.popularTitles && json.data.popularTitles.edges) || [];
@@ -572,7 +572,7 @@ async function jwFetch(pkg, jwType, skip) {
         })
         .filter(Boolean);
     } catch (err) {
-      console.error("❌ JustWatch " + pkg + ": " + err.message);
+      console.error("âŒ JustWatch " + pkg + ": " + err.message);
       return [];
     }
   })();
@@ -607,10 +607,10 @@ function metaOfFilm(f) {
     background: ARCHIVE_IMG + f.id,
     posterShape: "poster",
     releaseInfo: String(f.year),
-    genres: [f.genre, "Domínio público"],
+    genres: [f.genre, "DomÃ­nio pÃºblico"],
     description:
-      "📼 " + f.desc + "\n\n🎬 " + f.name + " (" + f.year + ") • " + f.genre +
-      "\n✅ Domínio público / licença livre • Fonte: Archive.org"
+      "ðŸ“¼ " + f.desc + "\n\nðŸŽ¬ " + f.name + " (" + f.year + ") â€¢ " + f.genre +
+      "\nâœ… DomÃ­nio pÃºblico / licenÃ§a livre â€¢ Fonte: Archive.org"
   };
 }
 
@@ -618,15 +618,15 @@ function metaOfWorld(t) {
   return {
     id: worldId(t),
     type: "tv",
-    name: "🌍 " + t.name,
+    name: "ðŸŒ " + t.name,
     poster: worldLogo(t),
     background: worldLogo(t),
     posterShape: "square",
-    genres: ["🌍 TV do Mundo", t.country],
+    genres: ["ðŸŒ TV do Mundo", t.country],
     description:
-      "🌍 " + t.name + " • " + t.country +
-      "\n📡 Transmissão oficial ao vivo (HLS)" +
-      "\n✅ Emissora pública / sinal aberto na internet"
+      "ðŸŒ " + t.name + " â€¢ " + t.country +
+      "\nðŸ“¡ TransmissÃ£o oficial ao vivo (HLS)" +
+      "\nâœ… Emissora pÃºblica / sinal aberto na internet"
   };
 }
 
@@ -813,7 +813,7 @@ builder.defineMetaHandler(async ({ type, id }) => {
         name: c.name,
         poster: c.logo || LOGO,
         posterShape: "square",
-        description: `Canal ao vivo • ${c.group}`,
+        description: `Canal ao vivo â€¢ ${c.group}`,
         genres: [c.group],
         links: DONATE_LINKS
       }
@@ -831,7 +831,7 @@ builder.defineMetaHandler(async ({ type, id }) => {
         name: m.name,
         poster: m.poster || LOGO,
         posterShape: "poster",
-        description: `Filme • ${m.group}`,
+        description: `Filme â€¢ ${m.group}`,
         genres: [m.group],
         links: DONATE_LINKS
       }
@@ -848,7 +848,7 @@ builder.defineMetaHandler(async ({ type, id }) => {
         name: s.name,
         poster: s.poster || LOGO,
         posterShape: "poster",
-        description: `Série • ${s.group}`,
+        description: `SÃ©rie â€¢ ${s.group}`,
         genres: [s.group],
         videos: s.videos,
         links: DONATE_LINKS
@@ -1026,7 +1026,7 @@ builder.defineStreamHandler(async ({ type, id, extra, config }) => {
         { ...donateStream },
         {
           name: "[VyraCine TV]\nHLS Direto",
-          title: `${t.name}\n${t.country} • sinal oficial`,
+          title: `${t.name}\n${t.country} â€¢ sinal oficial`,
           url: t.url,
           behaviorHints: { notWebReady: false, bingeGroup: "vyracine-mundo" }
         }
@@ -1045,7 +1045,7 @@ builder.defineStreamHandler(async ({ type, id, extra, config }) => {
         { ...donateStream },
         {
           name: "[VyraCine R\u00e1dio]\nAo vivo",
-          title: `${r.name}\n${radioQuality(r) || "Áudio ao vivo"}`,
+          title: `${r.name}\n${radioQuality(r) || "Ãudio ao vivo"}`,
           url: r.url
         }
       ]

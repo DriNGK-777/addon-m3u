@@ -192,60 +192,19 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid, quality 
     return /\b(480p|720p)\b/i.test(text);
   }
 
-  const hasPtSoFar = out.some((s) => hasPtAudio(streamText(s)));
-  if (!hasPtSoFar) {
-    // Sem PT-BR: pegar op??es EN (usu?rio pode ligar legenda PT no player).
-    const enSeeded = `${base}/language=english|sort=seeders|${q}${path}`;
-    try {
-      const list = await fetchList(enSeeded, tag);
-      for (const s of list) {
-        const key = s.infoHash ? `ih:${s.infoHash}:${s.fileIdx ?? ""}` : `url:${s.url}`;
-        if (seen.has(key)) continue;
-        if (!isAllowedQuality(s)) continue;
-        const t = streamText(s);
-        if (hasPtAudio(t) || isLikelyNonPtForeign(t)) continue;
-        seen.add(key);
-        s._enFallback = true;
-        s.title = `${s.title || ""}${s.title ? "\n" : ""}Sem audio BR. Audio EN - ative legenda PT no player.`.trim();
-        s.name = `[VyraCine EN P2P]\n${/\b480p\b/i.test(t) ? "480p" : "720p"} | Legenda PT`;
-        out.push(s);
-        if (out.filter((x) => x._enFallback).length >= 2) break;
-      }
-    } catch (err) {
-      console.error(`[sources] Torrentio EN fallback falhou: ${err.message || err}`);
-    }
-  }
+  // S? PT-BR/dublado (sem fallback EN).
 
   const filteredOut = out.filter(isAllowedQuality);
   const baseList = filteredOut.length ? filteredOut : out; // fallback se filtro ficar vazio
 
   const ptBr = [];
-  const enFallback = [];
-  const unknownNeutral = [];
   for (const s of baseList) {
     const p = preferredAudio(s);
     const t = streamText(s);
     if (p === "pt") ptBr.push(s);
-    else if (s._ptSource && hasPtBrAudio(t)) ptBr.push(s); // veio de busca BR/pt-br
-    else if (p === "en" || s._enFallback) {
-      if (!hasPtAudio(t) && !isLikelyNonPtForeign(t)) enFallback.push(s);
-    } else if (p === "unknown") {
-      // unknown s? entra se veio de fonte BR/pt-br e n?o tem marcador estrangeiro
-      if (s._ptSource && !hasPtAudio(t) && !isLikelyNonPtForeign(t)) unknownNeutral.push(s);
-    }
-    // foreign "bad" dropped
+    else if (s._ptSource && hasPtAudio(t) && !isLikelyNonPtForeign(t)) ptBr.push(s); // veio de busca BR/pt-br
+    // sem PT: descarta (pedido: s? portugu?s)
   }
-
-  // Sem PT-BR: aceitar EN/unknown-neutro como fallback (usu?rio pode usar legenda PT).
-  const fallbackList = (enFallback.length ? enFallback : unknownNeutral).slice(0, 2).map((s) => {
-    const outS = { ...s, _enFallback: true };
-    const t = streamText(s);
-    outS.name = `[VyraCine EN P2P]\n${/\b480p\b/i.test(t) ? "480p" : "720p"} | Legenda PT`;
-    outS.title = `${outS.title || ""}${outS.title ? "\n" : ""}Sem audio BR. Audio EN - ative legenda PT no player.`.trim();
-    return outS;
-  });
-
-  const safeBase = ptBr.length ? null : out.filter((s) => hasPtAudio(streamText(s)));
 
   function sortBucket(arr) {
     const alive = [];
@@ -262,7 +221,7 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid, quality 
     return [...alive, ...topUnknown, ...restUnknown, ...dead];
   }
 
-  const ordered = [...sortBucket(ptBr), ...(ptBr.length ? [] : sortBucket(fallbackList)), ...sortBucket(safeBase || [])];
+  const ordered = sortBucket(ptBr);
   return ordered.slice(0, 60);
 }
 
