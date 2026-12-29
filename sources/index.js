@@ -36,6 +36,7 @@ function normalizeStream(s) {
   if (s.fileIdx !== undefined && Number.isFinite(Number(s.fileIdx))) out.fileIdx = Number(s.fileIdx);
   if (s.behaviorHints && typeof s.behaviorHints === "object") out.behaviorHints = s.behaviorHints;
   if (Array.isArray(s.sources)) out.sources = s.sources;
+  if (s._enFallback) out._enFallback = true;
   return out;
 }
 
@@ -87,14 +88,31 @@ async function resolveStreams(opts) {
     runSource("VyraCine Reserva", () => sourcePeerflix({ type, imdbId, season, episode }), timeoutMs)
   );
 
-  // Filtro final: s? 480p/720p (pedido do usu?rio).
-  function is480_720(stream) {
+  function hasPt(text) {
+    return /dublad|\bpt-?br\b|ptbr|portugu[e\u00ea]s|brazilian|dublagem|\bnacional\b|\u{1F1E7}\u{1F1F7}|\u{1F1F5}\u{1F1F9}/iu.test(text);
+  }
+  function isEnglish(text) {
+    return /\b(eng|english|ingles|ingl[e\u00ea]s)\b|\u{1F1EC}\u{1F1E7}|\u{1F1FA}\u{1F1F8}/iu.test(text) || /audio EN|ative legenda PT/i.test(text);
+  }
+  function isForeignNonPt(text) {
+    return /\b(hindi|tamil|telugu|russian|russo|french|franc[e\u00ea]s|german|alem[a\u00e3]o|italian|italiano|spanish|espanhol|castellano|latino|japanese|japon[e\u00ea]s|korean|coreano|chinese|chin[e\u00ea]s|polish|polon[e\u00ea]s|turkish|turco|arabic|[a\u00e1]rabe)\b|\u{1F1EE}\u{1F1F3}|\u{1F1F7}\u{1F1FA}|\u{1F1EB}\u{1F1F7}|\u{1F1E9}\u{1F1EA}|\u{1F1EE}\u{1F1F9}|\u{1F1EA}\u{1F1F8}|\u{1F1F2}\u{1F1FD}|\u{1F1EF}\u{1F1F5}|\u{1F1F0}\u{1F1F7}|\u{1F1E8}\u{1F1F3}|\u{1F1F5}\u{1F1F1}|\u{1F1F9}\u{1F1F7}|\u{1F1F8}\u{1F1E6}/iu.test(text);
+  }
+
+  // Filtro final: s? 480p/720p + idioma. PT-BR sempre. EN s? fallback.
+  function isAllowedStream(stream) {
     const text = `${stream?.name || ""}\n${stream?.title || ""}`.toLowerCase();
     if (/\b(2160p|4k|uhd|1080p)\b/.test(text)) return false;
     if (/\b(cam|hdcam|camrip|telesync|\bts\b|tc|screener|\bscr\b|dvdscr)\b/.test(text)) return false;
-    if (/\b(480p|720p)\b/.test(text)) return true;
-    // allow direct mp4/web URLs with no resolution tag
-    if (stream?.url && /\.mp4(\?|$)/i.test(stream.url)) return true;
+    const qualityOk = /\b(480p|720p)\b/.test(text) || (stream?.url && /\.mp4(\?|$)/i.test(stream.url));
+    if (!qualityOk) return false;
+
+    const pt = hasPt(text);
+    const en = isEnglish(text);
+    const foreign = isForeignNonPt(text);
+    if (pt) return true;
+    // EN fallback only from explicit EN-labeled sources (not random unlabeled PT packs)
+    if (en && !foreign) return true;
+    if (!foreign && /\[vyracine dublado\]/i.test(stream?.name || "")) return true;
     return false;
   }
 
@@ -105,18 +123,51 @@ async function resolveStreams(opts) {
   }
 
   const normalized = flat.map(normalizeStream).filter(Boolean);
-  // Prefer 480p/720p only (user request: stable/free). Fallback if filter empties.
-  const qualityFiltered = normalized.filter(is480_720);
-  const baseList = qualityFiltered.length ? qualityFiltered : normalized;
+  // S? 480p/720p + idioma. PT-BR preferido. EN s? fallback quando n?o houver PT-BR.
+  const filtered = normalized.filter((s) => {
+    if (isAllowedStream(s)) return true;
+    // fallback EN marcado pela fonte
+    const t = `${s?.name || ""}\n${s?.title || ""}`;
+    if (s?._enFallback && !hasPt(t) && !isForeignNonPt(t)) return true;
+    if (!hasPt(t) && !isForeignNonPt(t) && /audio EN|ative legenda PT|EN \(legenda PT\)/i.test(t)) return true;
+    return false;
+  });
 
-  // httpOnly: prefer direct HTTP URLs. If none exist, fall back to full list
-  // (torrents) instead of returning empty ? better than "nothing loads".
+  // PT-BR primeiro. EN s? se N?O tiver PT-BR (m?x 1, com aviso de legenda).
+  const pt = [];
+  const en = [];
+  for (const s of filtered) {
+    const text = `${s.name || ""}\n${s.title || ""}`;
+    const isPt = hasPt(text) || /\[vyracine dublado\]/i.test(s.name || "");
+    if (isPt && !s._enFallback) pt.push(s);
+    else if (!isPt && !isForeignNonPt(text)) en.push(s);
+  }
+  let baseList = [];
+  if (pt.length > 0) {
+    baseList = pt;
+  } else if (en.length > 0) {
+    const pick = { ...en[0] };
+    const t = `${pick.title || ""}`;
+    if (!/legenda/i.test(t)) pick.title = (t ? t + "\n" : "") + "Sem audio BR. Audio EN - ative legenda PT no player.";
+    if (!/Legenda PT|EN/i.test(pick.name || "")) {
+      const q = /\b480p\b/i.test(`${pick.name}\n${pick.title}`) ? "480p" : "720p";
+      pick.name = `[VyraCine EN]\n${q.toUpperCase()} | Legenda PT`;
+    }
+    baseList = [pick];
+  }
+
+  // httpOnly: prefer direct HTTP URLs. If none exist, fall back to torrent list.
   if (httpOnly) {
     const httpOnlyList = baseList.filter((s) => !!s.url && !s.infoHash);
     if (httpOnlyList.length > 0) return dedupe(httpOnlyList);
-    console.warn("[sources] httpOnly ativo mas sem URLs HTTP diretas; retornando lista normal como fallback");
+    if (baseList.length > 0) {
+      console.warn("[sources] httpOnly ativo mas sem URLs HTTP diretas; retornando torrents PT/EN como fallback");
+      return dedupe(baseList);
+    }
+    return [];
   }
   return dedupe(baseList);
 }
 
 module.exports = { resolveStreams };
+ts = { resolveStreams };

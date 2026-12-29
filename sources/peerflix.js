@@ -12,6 +12,16 @@ function buildPath(type, imdbId, season, episode) {
   return `/stream/movie/${id}.json`;
 }
 
+function hasPt(text) {
+  return /dublad|\bpt-?br\b|ptbr|portugu[e\u00ea]s|portugues[ _.-]*do[ _.-]*brasil|brazilian|dublagem|\bnacional\b|\u{1F1E7}\u{1F1F7}/iu.test(text);
+}
+function isEnglish(text) {
+  return /\b(eng|english|ingles|ingl[e\u00ea]s)\b|\u{1F1EC}\u{1F1E7}|\u{1F1FA}\u{1F1F8}/iu.test(text);
+}
+function isForeignNonPt(text) {
+  return /\b(hindi|tamil|telugu|russian|russo|french|franc[e\u00ea]s|german|alem[a\u00e3]o|italian|italiano|spanish|espanhol|castellano|latino|japanese|japon[e\u00ea]s|korean|coreano|chinese|chin[e\u00ea]s|polish|polon[e\u00ea]s|turkish|turco|arabic|[a\u00e1]rabe)\b|\u{1F1EE}\u{1F1F3}|\u{1F1F7}\u{1F1FA}|\u{1F1EB}\u{1F1F7}|\u{1F1E9}\u{1F1EA}|\u{1F1EE}\u{1F1F9}|\u{1F1EA}\u{1F1F8}|\u{1F1F2}\u{1F1FD}|\u{1F1EF}\u{1F1F5}|\u{1F1F0}\u{1F1F7}|\u{1F1E8}\u{1F1F3}|\u{1F1F5}\u{1F1F1}|\u{1F1F9}\u{1F1F7}|\u{1F1F8}\u{1F1E6}/iu.test(text);
+}
+
 function normalize(item) {
   if (!item || typeof item !== "object") return null;
   const infoHash = typeof item.infoHash === "string" && /^[a-f0-9]{40}$/i.test(item.infoHash)
@@ -23,12 +33,23 @@ function normalize(item) {
   const nameRaw = typeof item.name === "string" ? item.name.trim() : "";
   const titleRaw = typeof item.title === "string" ? item.title.trim()
     : (typeof item.description === "string" ? item.description.trim() : "");
-  const q = /\b480p\b/i.test(`${nameRaw}\n${titleRaw}`) ? "480p" : (/\b720p\b/i.test(`${nameRaw}\n${titleRaw}`) ? "720p" : "");
-  const tag = "VyraCine Reserva";
-  const detail = q || (nameRaw ? nameRaw.replace(/peerflix/ig, "").trim() : "");
-  const name = detail ? `[${tag}]\n${detail}` : `[${tag}]`;
+  const text = `${nameRaw}\n${titleRaw}`;
 
-  const out = { name, title: titleRaw || undefined };
+  const pt = hasPt(text);
+  const en = isEnglish(text);
+  const foreign = isForeignNonPt(text);
+  // regra: PT-BR sempre; se n?o tiver PT, aceitar s? EN (legenda PT no player); remover outras l?nguas
+  if (!pt) {
+    if (!(en && !foreign)) return null;
+  }
+
+  const q = /\b480p\b/i.test(text) ? "480p" : (/\b720p\b/i.test(text) ? "720p" : "");
+  const tag = "VyraCine Reserva";
+  const detail = q ? `${q.toUpperCase()}${pt ? " PT-BR" : " EN (use legenda PT)"}` : (pt ? "PT-BR" : "EN (use legenda PT)");
+  const name = `[${tag}]\n${detail}`;
+  const title = titleRaw || undefined;
+
+  const out = { name, title };
   if (url) out.url = url;
   if (infoHash) out.infoHash = infoHash;
   if (item.fileIdx !== undefined && Number.isFinite(Number(item.fileIdx))) out.fileIdx = Number(item.fileIdx);

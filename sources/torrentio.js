@@ -54,13 +54,37 @@ async function fetchList(url, sourceLabel) {
 }
 
 function hasPtAudio(text) {
-  return /dublad|\u{1F1E7}\u{1F1F7}|\u{1F1F5}\u{1F1F9}|\bpt-?br\b|ptbr|portugu[e\u00ea]s|portuguese|audio[ _.-]?portugu|legendado|nacional|brazil|brasil/iu.test(text);
+  // PT audio/dub (BR ou PT). "legendado" N?O conta como ?udio PT.
+  return /dublad|\bpt-?br\b|ptbr|portugu[e\u00ea]s|audio[ _.-]?portugu[e\u00ea]s|dublagem|\bnacional\b|brazilian|\bdual\b.*\b(pt|por)\b|\b(pt|por)\b.*\bdual\b|\u{1F1E7}\u{1F1F7}|\u{1F1F5}\u{1F1F9}/iu.test(text);
+}
+function hasPtBrAudio(text) {
+  return /dublad|\bpt-?br\b|ptbr|portugu[e\u00ea]s[ ._-]*(br|brasil)|portugues[ ._-]*do[ ._-]*brasil|dublagem|\bnacional\b|brazilian|\u{1F1E7}\u{1F1F7}/iu.test(text);
+}
+
+function isEnglishAudio(text) {
+  return /\b(eng|english|ingles|ingl[e\u00ea]s)\b|\u{1F1EC}\u{1F1E7}|\u{1F1FA}\u{1F1F8}/iu.test(text);
+}
+
+function isLikelyNonPtForeign(text) {
+  // strong non-PT language markers common in torrent names
+  return /\b(hindi|tamil|telugu|russian|russo|french|franc[e\u00ea]s|german|alem[a\u00e3]o|italian|italiano|spanish|espanhol|castellano|latino|japanese|japon[e\u00ea]s|korean|coreano|chinese|chin[e\u00ea]s|polish|polon[e\u00ea]s|turkish|turco|arabic|[a\u00e1]rabe)\b|\u{1F1EE}\u{1F1F3}|\u{1F1F7}\u{1F1FA}|\u{1F1EB}\u{1F1F7}|\u{1F1E9}\u{1F1EA}|\u{1F1EE}\u{1F1F9}|\u{1F1EA}\u{1F1F8}|\u{1F1F2}\u{1F1FD}|\u{1F1EF}\u{1F1F5}|\u{1F1F0}\u{1F1F7}|\u{1F1E8}\u{1F1F3}|\u{1F1F5}\u{1F1F1}|\u{1F1F9}\u{1F1F7}|\u{1F1F8}\u{1F1E6}/iu.test(text);
 }
 
 function hasNonPtDubOnly(text) {
-  // dual/multi-audio but no PT marker -> less useful for this user request
   const hasDub = /dublad|dual[ ._-]?audio|\bdual\b|multi[ ._-]?audio/i.test(text);
   return hasDub && !hasPtAudio(text);
+}
+
+function preferredAudio(stream) {
+  const text = streamText(stream);
+  const pt = hasPtAudio(text);
+  const en = isEnglishAudio(text);
+  const foreign = isLikelyNonPtForeign(text);
+  if (pt) return "pt";
+  // allow english when no PT; user accepted EN + PT subs option
+  if (en && !foreign) return "en";
+  if (!pt && !foreign) return "unknown";
+  return "bad";
 }
 
 function parseSeeds(s) {
@@ -73,13 +97,16 @@ function scoreStream(s) {
   const text = `${s.name || ""}\n${s.title || ""}`.toLowerCase();
   let score = 0;
 
-  if (hasPtAudio(text)) score += 160;
-  if (/dublad/.test(text)) score += 60;
-  if (/dual[ ._-]?audio|\bdual\b/.test(text) && hasPtAudio(text)) score += 35;
-  if (/multi[ ._-]?audio/.test(text) && hasPtAudio(text)) score += 15;
-  if (hasNonPtDubOnly(text)) score -= 30; // hindi/latino dual etc. below PT
+  if (hasPtAudio(text)) score += 220; // PT-BR first
+  if (/dublad/.test(text)) score += 80;
+  if (/dual[ ._-]?audio|\bdual\b/.test(text) && hasPtAudio(text)) score += 40;
+  if (/multi[ ._-]?audio/.test(text) && hasPtAudio(text)) score += 10;
+  if (hasNonPtDubOnly(text)) score -= 120;
 
-  // Resolution: pedido do usu?rio = 480p e 720p.
+  // English fallback is allowed, but below PT-BR
+  if (!hasPtAudio(text) && isEnglishAudio(text) && !isLikelyNonPtForeign(text)) score += 40;
+
+  // Resolution: 480p/720p only
   if (/\b(2160p|4k)\b/i.test(text)) score -= 160;
   if (/\b1080p\b/i.test(text)) score -= 40;
   if (/\b720p\b/i.test(text)) score += 45;
@@ -87,7 +114,7 @@ function scoreStream(s) {
 
   const seeds = parseSeeds(s);
   if (seeds !== null) score += Math.min(25, Math.floor(seeds / 5));
-  if (seeds === 0) score -= 80; // dead torrent ? likely never loads
+  if (seeds === 0) score -= 80;
 
   return score;
 }
@@ -103,20 +130,7 @@ function streamText(s) {
   return `${s.name || ""}\n${s.title || ""}`.toLowerCase();
 }
 
-function isPtOrDub(s) {
-  const text = streamText(s);
-  return hasPtAudio(text);
-}
 
-function isDubbed(s) {
-  const text = streamText(s);
-  return /dublad|dublado|audio[ _.-]?portugu[e\u00ea]s|portuguese[ _.-]?dub/iu.test(text);
-}
-
-function isDualPt(s) {
-  const text = streamText(s);
-  return hasPtAudio(text) && /dual[ ._-]?audio|\bdual\b|multi[ ._-]?audio/iu.test(text);
-}
 
 function buildConfigPrefix(debrid) {
   if (!debrid || !debrid.key || !debrid.service) return "";
@@ -141,21 +155,22 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid, quality 
   const q = want === "480p" ? only480 : only720;
   const tag = `VyraCine ${want}`;
 
-  // BR/PT dublado + seeders primeiro (mais chance de tocar em PT-BR)
-  const brSeeded = `${base}/providers=comando,bludv,micoleaodublado|sort=seeders|${q}${path}`;
+  // Prioridade: dublado/?udio PT-BR (brazilian). Depois PT geral. Sem outras l?nguas.
+  const brDubSeeded = `${base}/language=brazilian|sort=seeders|${q}${path}`;
+  const brProvidersSeeded = `${base}/providers=comando,bludv,micoleaodublado|language=brazilian|sort=seeders|${q}${path}`;
   const ptBrSeeded = `${base}/language=portuguese-brazil|sort=seeders|${q}${path}`;
-  const globalSeeded = `${base}/sort=seeders|${q}${path}`;
 
   const out = [];
   const seen = new Set();
 
-  async function addFrom(url, label, limit) {
+  async function addFrom(url, label, limit, opts = {}) {
     try {
       const list = await fetchList(url, label);
       for (const s of list) {
         const key = s.infoHash ? `ih:${s.infoHash}:${s.fileIdx ?? ""}` : `url:${s.url}`;
         if (seen.has(key)) continue;
         seen.add(key);
+        if (opts.ptSource) s._ptSource = true;
         out.push(s);
         if (out.length >= limit) return;
       }
@@ -164,10 +179,11 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid, quality 
     }
   }
 
-  await addFrom(brSeeded, tag, 30);
-  await addFrom(ptBrSeeded, tag, 70);
-  await addFrom(globalSeeded, tag, 120);
+  await addFrom(brProvidersSeeded, tag, 30, { ptSource: true });
+  await addFrom(brDubSeeded, tag, 70, { ptSource: true });
+  await addFrom(ptBrSeeded, tag, 110, { ptSource: true });
 
+  // Fallback EN s? se n?o achou nada PT-BR (pedido: EN + legenda PT quando n?o tiver BR)
   function isAllowedQuality(s) {
     const text = streamText(s);
     // pedido: s? 480p/720p.
@@ -176,21 +192,61 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid, quality 
     return /\b(480p|720p)\b/i.test(text);
   }
 
+  const hasPtSoFar = out.some((s) => hasPtAudio(streamText(s)));
+  if (!hasPtSoFar) {
+    // Sem PT-BR: pegar op??es EN (usu?rio pode ligar legenda PT no player).
+    const enSeeded = `${base}/language=english|sort=seeders|${q}${path}`;
+    try {
+      const list = await fetchList(enSeeded, tag);
+      for (const s of list) {
+        const key = s.infoHash ? `ih:${s.infoHash}:${s.fileIdx ?? ""}` : `url:${s.url}`;
+        if (seen.has(key)) continue;
+        if (!isAllowedQuality(s)) continue;
+        const t = streamText(s);
+        if (hasPtAudio(t) || isLikelyNonPtForeign(t)) continue;
+        seen.add(key);
+        s._enFallback = true;
+        s.title = `${s.title || ""}${s.title ? "\n" : ""}Sem audio BR. Audio EN - ative legenda PT no player.`.trim();
+        s.name = `[VyraCine EN]\n${/\b480p\b/i.test(t) ? "480p" : "720p"} | Legenda PT`;
+        out.push(s);
+        if (out.filter((x) => x._enFallback).length >= 2) break;
+      }
+    } catch (err) {
+      console.error(`[sources] Torrentio EN fallback falhou: ${err.message || err}`);
+    }
+  }
+
   const filteredOut = out.filter(isAllowedQuality);
   const baseList = filteredOut.length ? filteredOut : out; // fallback se filtro ficar vazio
 
-  const dubbed = [];
-  const dualPt = [];
-  const ptOther = [];
-  const rest = [];
+  const ptBr = [];
+  const enFallback = [];
+  const unknownNeutral = [];
   for (const s of baseList) {
-    if (isDubbed(s)) dubbed.push(s);
-    else if (isDualPt(s)) dualPt.push(s);
-    else if (isPtOrDub(s)) ptOther.push(s);
-    else rest.push(s);
+    const p = preferredAudio(s);
+    const t = streamText(s);
+    if (p === "pt") ptBr.push(s);
+    else if (s._ptSource && hasPtBrAudio(t)) ptBr.push(s); // veio de busca BR/pt-br
+    else if (p === "en" || s._enFallback) {
+      if (!hasPtAudio(t) && !isLikelyNonPtForeign(t)) enFallback.push(s);
+    } else if (p === "unknown") {
+      // unknown s? entra se veio de fonte BR/pt-br e n?o tem marcador estrangeiro
+      if (s._ptSource && !hasPtAudio(t) && !isLikelyNonPtForeign(t)) unknownNeutral.push(s);
+    }
+    // foreign "bad" dropped
   }
 
-  // Within each bucket: alive seeded first, unknown next, dead (0 seeds) last.
+  // Sem PT-BR: aceitar EN/unknown-neutro como fallback (usu?rio pode usar legenda PT).
+  const fallbackList = (enFallback.length ? enFallback : unknownNeutral).slice(0, 2).map((s) => {
+    const outS = { ...s, _enFallback: true };
+    const t = streamText(s);
+    outS.name = `[VyraCine EN]\n${/\b480p\b/i.test(t) ? "480p" : "720p"} | Legenda PT`;
+    outS.title = `${outS.title || ""}${outS.title ? "\n" : ""}Sem audio BR. Audio EN - ative legenda PT no player.`.trim();
+    return outS;
+  });
+
+  const safeBase = ptBr.length ? null : out.filter((s) => hasPtAudio(streamText(s)));
+
   function sortBucket(arr) {
     const alive = [];
     const unknown = [];
@@ -201,13 +257,12 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid, quality 
       else if (seeds === null) unknown.push(s);
       else alive.push(s);
     }
-    // unknown seeds can be stale metadata; don't let them dominate top slots
     const topUnknown = unknown.slice(0, 3);
     const restUnknown = unknown.slice(3);
     return [...alive, ...topUnknown, ...restUnknown, ...dead];
   }
 
-  const ordered = [...sortBucket(dubbed), ...sortBucket(dualPt), ...sortBucket(ptOther), ...sortBucket(rest)];
+  const ordered = [...sortBucket(ptBr), ...(ptBr.length ? [] : sortBucket(fallbackList)), ...sortBucket(safeBase || [])];
   return ordered.slice(0, 60);
 }
 

@@ -124,7 +124,7 @@ const extraCinema = [
 
 const manifest = {
   id: "com.vyracine.addon",
-  version: "2.1.0",
+  version: "2.2.0",
   name: "VyraCine",
   description:
     "VyraCine - TV aberta, rádios, cinema grátis e TV do mundo para Stremio. Discord: https://discord.gg/kRs8v4p7hy",
@@ -138,13 +138,13 @@ const manifest = {
     {
       key: "httpOnly",
       type: "checkbox",
-      title: "Somente links diretos (HTTP)",
+      title: "Somente links diretos (HTTP) - deixe DESLIGADO para P2P torrent gratis",
       default: false
     },
     {
       key: "debridService",
       type: "select",
-      title: "Debrid (opcional: faz streams tocarem)",
+      title: "Debrid (opcional: mais estavel que P2P)",
       options: ["none", "realdebrid", "alldebrid", "premiumize", "debridlink", "torbox", "offcloud", "easydebrid"],
       default: "none"
     },
