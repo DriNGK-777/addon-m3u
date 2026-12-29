@@ -40,7 +40,7 @@ function normalizeStream(s) {
   // Deixa P2P expl?cito no Stremio (pedido do usu?rio)
   if (hasHash) {
     const t = out.title || "";
-    if (!/\bP2P\b/i.test(`${out.name}\n${t}`)) out.title = (t ? t + "\n" : "") + "? P2P torrent (precisa de seeds)";
+    if (!/\bP2P\b/i.test(t)) out.title = (t ? t + "\n" : "") + "? P2P torrent (precisa de seeds)";
     if (!/\bP2P\b/i.test(out.name || "")) {
       const nm = String(out.name || "[Fonte]");
       out.name = nm.includes("]") ? nm.replace(/\]/, " P2P]") : `[P2P] ${nm}`;
