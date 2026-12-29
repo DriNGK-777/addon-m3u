@@ -44,7 +44,7 @@ function normalize(item) {
   const q = qualityFromTitle(rawTitle);
   // Fonte dublada BR separada (nome fixo).
   const tag = "VyraCine Dublado";
-  const name = q ? `[${tag}]\n${q.toUpperCase()} PT-BR` : `[${tag}]\nPT-BR`;
+  const name = q ? `[${tag} P2P]\n${q.toUpperCase()} PT-BR` : `[${tag} P2P]\nPT-BR`;
   const title = rawTitle || "Dublado PT-BR";
 
   const out = { name, title };

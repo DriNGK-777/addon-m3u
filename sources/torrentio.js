@@ -27,7 +27,7 @@ function normalize(item, sourceLabel) {
   const qMatch = `${nameRaw}\n${titleRaw}`.match(/\b(480p|720p|1080p|2160p|4k)\b/i);
   const q = qMatch ? qMatch[1].toLowerCase().replace("2160p", "4k") : "";
   const label = sourceLabel || "VyraCine BR";
-  const name = q ? `[${label}]\n${q.toUpperCase()}` : `[${label}]`;
+  const name = q ? `[${label} P2P]\n${q.toUpperCase()}` : `[${label} P2P]`;
 
   // Keep sourceLabel out of title to avoid polluting PT detection.
   const out = { name, title: titleRaw || undefined };
@@ -207,7 +207,7 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid, quality 
         seen.add(key);
         s._enFallback = true;
         s.title = `${s.title || ""}${s.title ? "\n" : ""}Sem audio BR. Audio EN - ative legenda PT no player.`.trim();
-        s.name = `[VyraCine EN]\n${/\b480p\b/i.test(t) ? "480p" : "720p"} | Legenda PT`;
+        s.name = `[VyraCine EN P2P]\n${/\b480p\b/i.test(t) ? "480p" : "720p"} | Legenda PT`;
         out.push(s);
         if (out.filter((x) => x._enFallback).length >= 2) break;
       }
@@ -240,7 +240,7 @@ async function sourceTorrentio({ type, imdbId, season, episode, debrid, quality 
   const fallbackList = (enFallback.length ? enFallback : unknownNeutral).slice(0, 2).map((s) => {
     const outS = { ...s, _enFallback: true };
     const t = streamText(s);
-    outS.name = `[VyraCine EN]\n${/\b480p\b/i.test(t) ? "480p" : "720p"} | Legenda PT`;
+    outS.name = `[VyraCine EN P2P]\n${/\b480p\b/i.test(t) ? "480p" : "720p"} | Legenda PT`;
     outS.title = `${outS.title || ""}${outS.title ? "\n" : ""}Sem audio BR. Audio EN - ative legenda PT no player.`.trim();
     return outS;
   });

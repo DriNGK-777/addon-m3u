@@ -37,6 +37,15 @@ function normalizeStream(s) {
   if (s.behaviorHints && typeof s.behaviorHints === "object") out.behaviorHints = s.behaviorHints;
   if (Array.isArray(s.sources)) out.sources = s.sources;
   if (s._enFallback) out._enFallback = true;
+  // Deixa P2P expl?cito no Stremio (pedido do usu?rio)
+  if (hasHash) {
+    const t = out.title || "";
+    if (!/\bP2P\b/i.test(`${out.name}\n${t}`)) out.title = (t ? t + "\n" : "") + "? P2P torrent (precisa de seeds)";
+    if (!/\bP2P\b/i.test(out.name || "")) {
+      const nm = String(out.name || "[Fonte]");
+      out.name = nm.includes("]") ? nm.replace(/\]/, " P2P]") : `[P2P] ${nm}`;
+    }
+  }
   return out;
 }
 
@@ -149,10 +158,8 @@ async function resolveStreams(opts) {
     const pick = { ...en[0] };
     const t = `${pick.title || ""}`;
     if (!/legenda/i.test(t)) pick.title = (t ? t + "\n" : "") + "Sem audio BR. Audio EN - ative legenda PT no player.";
-    if (!/Legenda PT|EN/i.test(pick.name || "")) {
-      const q = /\b480p\b/i.test(`${pick.name}\n${pick.title}`) ? "480p" : "720p";
-      pick.name = `[VyraCine EN]\n${q.toUpperCase()} | Legenda PT`;
-    }
+    const q = /\b480p\b/i.test(`${pick.name}\n${pick.title}`) ? "480p" : "720p";
+    pick.name = `[VyraCine EN P2P]\n${q.toUpperCase()} | Legenda PT`;
     baseList = [pick];
   }
 

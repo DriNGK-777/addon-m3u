@@ -46,7 +46,7 @@ function normalize(item) {
   const q = /\b480p\b/i.test(text) ? "480p" : (/\b720p\b/i.test(text) ? "720p" : "");
   const tag = "VyraCine Reserva";
   const detail = q ? `${q.toUpperCase()}${pt ? " PT-BR" : " EN (use legenda PT)"}` : (pt ? "PT-BR" : "EN (use legenda PT)");
-  const name = `[${tag}]\n${detail}`;
+  const name = `[${tag} P2P]\n${detail}`;
   const title = titleRaw || undefined;
 
   const out = { name, title };
